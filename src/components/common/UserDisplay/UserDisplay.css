@@ -1,0 +1,14 @@
+.user-display {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.user-display-clickable {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.user-display-clickable:hover {
+  opacity: 0.8;
+}

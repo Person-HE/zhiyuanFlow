@@ -1,0 +1,327 @@
+.circle-create-page {
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.circle-create-main {
+  padding: var(--spacing-lg);
+}
+
+.create-container {
+  max-width: 800px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+/* 步骤指示器 */
+.create-steps {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg);
+}
+
+.step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  opacity: 0.5;
+}
+
+.step-item.active {
+  opacity: 1;
+}
+
+.step-num {
+  width: 40px;
+  height: 40px;
+  border: var(--border-handdrawn);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  background: var(--color-bg-white);
+}
+
+.step-item.active .step-num {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.step-label {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.step-item.active .step-label {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+/* 创建表单 */
+.create-form {
+  padding: var(--spacing-xl);
+}
+
+.form-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.step-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--spacing-md) 0;
+  text-align: center;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+/* 类型选择 */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-md);
+}
+
+.type-card {
+  padding: var(--spacing-lg);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--color-bg-white);
+  text-align: center;
+}
+
+.type-card:hover {
+  background: var(--color-bg-warm);
+}
+
+.type-card.selected {
+  border-color: var(--color-primary);
+  background: rgba(42, 58, 104, 0.1);
+}
+
+.type-label {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+/* 分区配置 */
+.section-config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.section-type-group {
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-lg);
+}
+
+.subsection-title {
+  font-size: 1rem;
+  color: var(--color-text);
+  margin: 0 0 var(--spacing-md) 0;
+}
+
+.section-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-warm);
+}
+
+.section-name,
+.section-type {
+  flex: 1;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.section-action-btn {
+  width: 28px;
+  height: 28px;
+  border: var(--border-handdrawn);
+  border-radius: 50%;
+  background: var(--color-bg-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.section-action-btn:hover {
+  background: var(--color-bg-warm);
+}
+
+.section-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 字符提示 */
+.char-hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-weight: normal;
+  margin-left: var(--spacing-sm);
+}
+
+/* 已选类型信息 */
+.selected-type-info {
+  margin-top: var(--spacing-lg);
+  padding: var(--spacing-md);
+  background: var(--color-bg-warm);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.selected-type-info p {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.type-desc-text {
+  font-size: 13px;
+  color: var(--color-text-secondary) !important;
+  margin-top: var(--spacing-xs) !important;
+}
+
+.type-card .type-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: var(--spacing-xs);
+  font-weight: normal;
+}
+
+/* 分区配置行 */
+.section-row-config {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  background: var(--color-bg-white);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+}
+
+.add-section-btn {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-warm);
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-top: var(--spacing-sm);
+}
+
+.add-section-btn:hover {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+/* 标签选择器 */
+.tags-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-white);
+}
+
+.tag-option {
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-white);
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tag-option:hover {
+  background: var(--color-bg-warm);
+}
+
+.tag-option.selected {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.selected-tags {
+  margin-top: var(--spacing-sm);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* 操作按钮 */
+.form-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-xl);
+  border-top: 1px dashed var(--color-text);
+}
+
+.form-actions .handdrawn-btn {
+  padding: var(--spacing-sm) var(--spacing-xl);
+}
+
+@media (max-width: 576px) {
+  .create-steps {
+    gap: var(--spacing-md);
+  }
+
+  .step-label {
+    font-size: 12px;
+  }
+
+  .type-grid {
+    grid-template-columns: 1fr;
+  }
+}

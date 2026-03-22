@@ -1,0 +1,112 @@
+import React, { useState, useEffect } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { mockMembers, mockUsers } from '../../../mock/data';
+import { useAuthStore } from '../../../store/authStore';
+import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
+import type { Circle } from '../../../types/circle';
+import './Members.css';
+
+interface OutletContext {
+  circle: Circle;
+}
+
+interface MemberWithUser {
+  id: string;
+  circleId: string;
+  userId: string;
+  username: string;
+  avatar: string;
+  contribution: number;
+  role: string;
+  joinedAt: string;
+}
+
+const MemberSection: React.FC = () => {
+  const { circle } = useOutletContext<OutletContext>();
+  const { user } = useAuthStore();
+  const [members, setMembers] = useState<MemberWithUser[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const currentUserId = user?.id || '1';
+
+  useEffect(() => {
+    // 获取圈子成员
+    const circleMembers = mockMembers.filter(m => m.circleId === circle.id);
+    setMembers(circleMembers);
+    setLoading(false);
+  }, [circle.id]);
+
+  // 获取角色显示文本
+  const getRoleText = (role: string) => {
+    const roleMap: Record<string, string> = {
+      owner: '圈主',
+      admin: '管理员',
+      vip: 'VIP学员',
+      member: '普通成员',
+    };
+    return roleMap[role] || '普通成员';
+  };
+
+  // 格式化加入时间
+  const formatJoinTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('zh-CN');
+  };
+
+  if (loading) {
+    return (
+      <div className="member-section">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="member-section">
+      <div className="member-list">
+        {members.map((member) => (
+          <div key={member.id} className="member-item handdrawn-card">
+            {member.userId !== currentUserId ? (
+              <UserHoverCard userId={member.userId}>
+                <div className="member-avatar clickable">
+                  {member.avatar ? (
+                    <img src={member.avatar} alt={member.username} />
+                  ) : (
+                    <div className="member-avatar-placeholder"></div>
+                  )}
+                </div>
+              </UserHoverCard>
+            ) : (
+              <div className="member-avatar">
+                {member.avatar ? (
+                  <img src={member.avatar} alt={member.username} />
+                ) : (
+                  <div className="member-avatar-placeholder"></div>
+                )}
+              </div>
+            )}
+            <div className="member-info-row">
+              {member.userId !== currentUserId ? (
+                <UserHoverCard userId={member.userId}>
+                  <span className="member-username clickable">{member.username}</span>
+                </UserHoverCard>
+              ) : (
+                <span className="member-username">{member.username}</span>
+              )}
+              <span className="member-contribution">贡献度: {member.contribution}</span>
+              <span className="member-role">{getRoleText(member.role)}</span>
+              <span className="member-join-time">加入时间: {formatJoinTime(member.joinedAt)}</span>
+            </div>
+            {member.userId !== currentUserId && (
+              <button className="handdrawn-btn small">私信</button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default MemberSection;

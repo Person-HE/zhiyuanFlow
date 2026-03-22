@@ -1,0 +1,61 @@
+.announcement-section {
+  height: 100%;
+}
+
+.announcement-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.announcement-card {
+  padding: var(--spacing-lg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.announcement-card.pinned {
+  background: rgba(255, 140, 66, 0.1);
+  border-color: var(--color-secondary);
+}
+
+.pinned-badge {
+  position: absolute;
+  top: var(--spacing-md);
+  right: var(--spacing-md);
+  padding: 2px 8px;
+  background: var(--color-secondary);
+  color: white;
+  font-size: 11px;
+  border-radius: var(--radius-sm);
+}
+
+.announcement-content-box {
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-lg);
+  background: var(--color-bg-white);
+}
+
+.announcement-card.pinned .announcement-content-box {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.announcement-text {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.announcement-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.announcement-time {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}

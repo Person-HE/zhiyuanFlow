@@ -1,0 +1,20 @@
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-xl);
+}
+
+.page-title {
+  font-family: var(--font-handwriting);
+  font-size: 2rem;
+  color: var(--color-text);
+  margin-bottom: var(--spacing-xl);
+}
+
+.page-content {
+  background: var(--color-bg-white);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-handdrawn);
+}

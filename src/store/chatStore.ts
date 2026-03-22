@@ -1,0 +1,123 @@
+import { create } from 'zustand';
+import type { ChatMessage } from '../types/chat';
+import { globalEventBus } from './eventBus';
+import { dataSyncManager } from './dataSync';
+import { dataManager } from './dataManager';
+
+interface ChatState {
+  messages: Record<string, ChatMessage[]>;
+  currentSectionId: string | null;
+  lastUpdated: number | null;
+  isStale: boolean;
+  addMessage: (sectionId: string, message: ChatMessage) => void;
+  setMessages: (sectionId: string, messages: ChatMessage[]) => void;
+  setCurrentSectionId: (sectionId: string | null) => void;
+  clearExpiredMessages: (sectionId: string) => void;
+  markMessageAsRead: (sectionId: string, messageId: string) => void;
+  refresh: () => Promise<void>;
+  checkStale: () => boolean;
+}
+
+const STALE_THRESHOLD = 5 * 60 * 1000;
+
+export const useChatStore = create<ChatState>((set, get) => ({
+  messages: {},
+  currentSectionId: null,
+  lastUpdated: null,
+  isStale: false,
+
+  addMessage: (sectionId, message) => {
+    set((state) => ({
+      messages: {
+        ...state.messages,
+        [sectionId]: [...(state.messages[sectionId] || []), message],
+      },
+      lastUpdated: Date.now(),
+      isStale: false,
+    }));
+    dataManager.set(`chat:${sectionId}`, get().messages[sectionId] || []);
+    globalEventBus.emit('message:received', { sectionId, message, timestamp: Date.now() });
+  },
+
+  setMessages: (sectionId, messages) => {
+    set((state) => ({
+      messages: { ...state.messages, [sectionId]: messages },
+      lastUpdated: Date.now(),
+      isStale: false,
+    }));
+    dataManager.set(`chat:${sectionId}`, messages);
+  },
+
+  setCurrentSectionId: (sectionId) => {
+    set({ currentSectionId: sectionId, lastUpdated: Date.now(), isStale: false });
+  },
+
+  clearExpiredMessages: (sectionId) => {
+    set((state) => {
+      const now = new Date().toISOString();
+      const filtered = (state.messages[sectionId] || []).filter(
+        (m) => !m.expiresAt || m.expiresAt > now
+      );
+      return {
+        messages: { ...state.messages, [sectionId]: filtered },
+        lastUpdated: Date.now(),
+        isStale: false,
+      };
+    });
+    dataManager.set(`chat:${sectionId}`, get().messages[sectionId] || []);
+  },
+
+  markMessageAsRead: (sectionId, messageId) => {
+    set((state) => ({
+      messages: {
+        ...state.messages,
+        [sectionId]: (state.messages[sectionId] || []).map((m) =>
+          m.id === messageId ? { ...m, isRead: true } : m
+        ),
+      },
+      lastUpdated: Date.now(),
+      isStale: false,
+    }));
+    dataManager.set(`chat:${sectionId}`, get().messages[sectionId] || []);
+    globalEventBus.emit('message:read', { sectionId, messageId, timestamp: Date.now() });
+  },
+
+  refresh: async () => {
+    set({ isStale: false, lastUpdated: Date.now() });
+  },
+
+  checkStale: () => {
+    const state = get();
+    if (!state.lastUpdated) return true;
+    const isStale = Date.now() - state.lastUpdated > STALE_THRESHOLD;
+    if (isStale !== state.isStale) {
+      set({ isStale });
+    }
+    return isStale;
+  },
+}));
+
+export function useChatSync(): (() => void) | undefined {
+  const addMessage = useChatStore((state) => state.addMessage);
+  const markMessageAsRead = useChatStore((state) => state.markMessageAsRead);
+
+  if (typeof window !== 'undefined') {
+    const unsubscribeReceived = globalEventBus.subscribe('message:received', (data: any) => {
+      if (data?.sectionId && data?.message) {
+        addMessage(data.sectionId, data.message);
+      }
+    });
+
+    const unsubscribeRead = globalEventBus.subscribe('message:read', (data: any) => {
+      if (data?.sectionId && data?.messageId) {
+        markMessageAsRead(data.sectionId, data.messageId);
+      }
+    });
+
+    return () => {
+      unsubscribeReceived();
+      unsubscribeRead();
+    };
+  }
+  return undefined;
+}

@@ -1,0 +1,92 @@
+.member-section {
+  height: 100%;
+}
+
+.member-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+}
+
+.member-avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border: var(--border-handdrawn);
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.member-avatar.clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.member-avatar.clickable:hover {
+  transform: scale(1.05);
+}
+
+.member-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.member-avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg-warm);
+}
+
+.member-info-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+}
+
+.member-username {
+  font-size: 14px;
+  color: var(--color-text);
+  min-width: 80px;
+}
+
+.member-username.clickable {
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.member-username.clickable:hover {
+  color: var(--color-primary);
+}
+
+.member-contribution {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  min-width: 60px;
+}
+
+.member-role {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  min-width: 60px;
+}
+
+.member-join-time {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.member-item .handdrawn-btn.small {
+  padding: var(--spacing-xs) var(--spacing-md);
+  font-size: 12px;
+  white-space: nowrap;
+}
