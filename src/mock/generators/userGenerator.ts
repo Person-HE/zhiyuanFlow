@@ -1,11 +1,6 @@
 import type { User } from '../../types/user';
 import type { UserGeneratorOptions } from '../../types/mock';
 
-// ============================================
-// 用户生成器
-// 用于生成指定数量的测试用户数据
-// ============================================
-
 const avatarSeeds = [
   'user', 'admin', 'test', 'demo', 'sample',
   'john', 'jane', 'alex', 'emma', 'olivia',
@@ -54,19 +49,20 @@ export class UserGenerator {
     } = options;
 
     const users: User[] = [];
-    let idCounter = 100;
+    let idCounter = 1000;
 
     for (let i = 0; i < count; i++) {
-      const id = `generated_${idCounter++}`;
-      
-      if (excludeIds.includes(id)) continue;
+      const id = idCounter++;
+      const excludeNumIds = excludeIds.map(e => typeof e === 'string' ? parseInt(e) : e);
+
+      if (excludeNumIds.includes(id)) continue;
 
       const seed = avatarSeeds[i % avatarSeeds.length] + '_' + i;
       const user: User = {
         id,
         username: `用户${i + 1}`,
-        email: `${id}@example.com`,
-        status: role === 'owner' ? 'normal' : 'normal',
+        email: `user${id}@example.com`,
+        status: 'normal',
         avatar: withAvatar ? generateAvatar(seed) : '',
         tag: tags[i % tags.length],
         bio: withBio ? bios[i % bios.length] : '',

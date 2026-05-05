@@ -25,4 +25,5 @@ export interface ChatMessageDTO {
   sectionId: number;
   content: string;
   type?: ChatMessageType;
+  isAnonymous?: boolean;
 }

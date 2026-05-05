@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
-import type { Post } from '../../types/post';
+import type { PostVO, PostCreateDTO } from '../../types/post';
 import './PostEditor.css';
 
 interface Props {
-  circleId: string;
+  circleId: number;
   circleType: string;
-  onPublish: (post: Post) => void;
+  onPublish: (post: PostVO) => void;
   onCancel: () => void;
 }
 
 const PostEditor: React.FC<Props> = ({ circleId, circleType, onPublish, onCancel }) => {
   const [content, setContent] = useState('');
-  const [postType, setPostType] = useState<'normal' | 'anonymous' | 'help' | 'recruit'>('normal');
+  const [postType, setPostType] = useState<PostCreateDTO['type']>('normal');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = () => {
@@ -22,12 +22,12 @@ const PostEditor: React.FC<Props> = ({ circleId, circleType, onPublish, onCancel
 
     setIsSubmitting(true);
 
-    const newPost: Post = {
-      id: `post-${Date.now()}`,
+    const newPost: PostVO = {
+      id: Date.now(),
       circleId,
-      sectionId: 'p1',
+      sectionId: 1,
       type: postType,
-      authorId: '1',
+      authorId: 1,
       authorName: '小明',
       authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming',
       content,

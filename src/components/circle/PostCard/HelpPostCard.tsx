@@ -2,28 +2,39 @@ import React, { useState } from 'react';
 import Avatar from '../../common/Avatar/Avatar';
 import UserCard from '../../common/UserCard/UserCard';
 import { format } from '../../../utils/format';
-import type { Post } from '../../../types/post';
+import { postApi } from '../../../api';
+import type { PostVO } from '../../../types/post';
 import './PostCard.css';
 
 interface Props {
-  post: Post;
+  post: PostVO;
 }
 
 const HelpPostCard: React.FC<Props> = ({ post }) => {
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(post.isLiked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
+
+  const handleInteract = async () => {
+    try {
+      const result = await postApi.interactPost(post.id, { postId: post.id, type: 'like' });
+      setLikeCount(result.likeCount);
+      setLiked(result.isLiked);
+    } catch (error) {
+      console.error('交互失败:', error);
+    }
+  };
 
   return (
     <div className="post-card handdrawn-card help">
       <div className="post-type-badge help-badge">求助</div>
 
       <div className="post-header">
-        <UserCard userId={post.authorId || ''}>
-          <Avatar src={post.authorAvatar || ''} alt={post.authorName || '匿名用户'} />
+        <UserCard userId={post.authorId}>
+          <Avatar src={post.authorAvatar} alt={post.authorName} />
         </UserCard>
         <div className="post-meta">
-          <UserCard userId={post.authorId || ''}>
-            <span className="post-author">{post.authorName || '匿名用户'}</span>
+          <UserCard userId={post.authorId}>
+            <span className="post-author">{post.authorName}</span>
           </UserCard>
           <span className="post-time">{format.relativeTime(post.createdAt)}</span>
         </div>
@@ -34,7 +45,7 @@ const HelpPostCard: React.FC<Props> = ({ post }) => {
       </div>
 
       <div className="post-actions">
-        <button className={`action-btn ${liked ? 'active' : ''}`} onClick={() => setLiked(!liked)}>
+        <button className={`action-btn ${liked ? 'active' : ''}`} onClick={handleInteract}>
           👍 {likeCount}
         </button>
         <button className="action-btn">💬 {post.commentCount} 回复</button>

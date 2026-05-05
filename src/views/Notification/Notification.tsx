@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
 import { notificationApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
-import type { Notification } from '../../types/message';
+import type { NotificationVO } from '../../types/notification';
 import './Notification.css';
 
 const NotificationPage: React.FC = () => {
   const navigate = useNavigate();
   const { success, error } = useToast();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<NotificationVO[]>([]);
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -26,9 +26,9 @@ const NotificationPage: React.FC = () => {
     { key: 'system', label: '系统' },
   ];
 
-  const getNotificationCategory = (type: string): string => {
-    const postTypes = ['like', 'comment', 'post', 'hug'];
-    const circleTypes = ['circle', 'application'];
+  const getNotificationCategory = (type: number): string => {
+    const postTypes = [1, 2, 3, 4];
+    const circleTypes = [5, 6];
     
     if (postTypes.includes(type)) return 'post';
     if (circleTypes.includes(type)) return 'circle';
@@ -39,12 +39,11 @@ const NotificationPage: React.FC = () => {
     try {
       setLoading(true);
       const response = await notificationApi.getNotifications({
-        type: activeFilter,
-        page: currentPage,
+        current: currentPage,
         pageSize,
       });
 
-      const { list, pagination } = response;
+      const { list, pagination } = response.data;
       const totalCount = pagination?.total || 0;
 
       const filteredList = activeFilter === 'all'
@@ -79,12 +78,12 @@ const NotificationPage: React.FC = () => {
     }
   };
 
-  const handleNotificationClick = async (notification: Notification) => {
+  const handleNotificationClick = async (notification: NotificationVO) => {
     if (!notification.isRead) {
       try {
         await notificationApi.markAsRead(notification.id);
         setNotifications(prev =>
-          prev.map(n => (n.id === notification.id ? { ...n, isRead: true, readTime: new Date().toISOString() } : n))
+          prev.map(n => (n.id === notification.id ? { ...n, isRead: true } : n))
         );
       } catch (err) {
         console.error('标记已读失败:', err);
@@ -96,12 +95,7 @@ const NotificationPage: React.FC = () => {
 
       switch (category) {
         case 'post':
-          if (notification.sourceId.startsWith('circle-')) {
-            const circleId = notification.sourceId.replace('circle-', '');
-            navigate(`/circles/${circleId}/posts`);
-          } else {
-            navigate(`/circles/${notification.sourceId}/posts`);
-          }
+          navigate(`/circles/${notification.sourceId}/posts`);
           break;
         case 'circle':
           navigate(`/circles/${notification.sourceId}`);
@@ -113,11 +107,11 @@ const NotificationPage: React.FC = () => {
     }
   };
 
-  const handleMarkAsRead = async (notificationId: string) => {
+  const handleMarkAsRead = async (notificationId: number) => {
     try {
       await notificationApi.markAsRead(notificationId);
       setNotifications(prev =>
-        prev.map(n => (n.id === notificationId ? { ...n, isRead: true, readTime: new Date().toISOString() } : n))
+        prev.map(n => (n.id === notificationId ? { ...n, isRead: true } : n))
       );
     } catch (err) {
       console.error('标记已读失败:', err);
@@ -128,7 +122,7 @@ const NotificationPage: React.FC = () => {
     if (isMarkingAll || unreadCount === 0) return;
     try {
       setIsMarkingAll(true);
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true, readTime: new Date().toISOString() })));
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
       await notificationApi.markAllAsRead();
       setShowSuccess(true);
       success('已全部标为已读');
@@ -143,7 +137,7 @@ const NotificationPage: React.FC = () => {
     }
   };
 
-  const handleDelete = async (notificationId: string) => {
+  const handleDelete = async (notificationId: number) => {
     try {
       await notificationApi.deleteNotification(notificationId);
       setNotifications(prev => prev.filter(n => n.id !== notificationId));
@@ -169,19 +163,19 @@ const NotificationPage: React.FC = () => {
     return date.toLocaleDateString('zh-CN');
   };
 
-  const getNotificationIcon = (type: string) => {
+  const getNotificationIcon = (type: number) => {
     switch (type) {
-      case 'comment':
+      case 1:
         return '💬';
-      case 'like':
+      case 2:
         return '👍';
-      case 'hug':
+      case 3:
         return '🤗';
-      case 'system':
+      case 4:
         return '🔔';
-      case 'circle':
+      case 5:
         return '⭕';
-      case 'application':
+      case 6:
         return '📝';
       default:
         return '📌';

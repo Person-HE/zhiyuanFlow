@@ -18,8 +18,8 @@ interface CircleState {
   setPostSections: (sections: Section[]) => void;
   setChatSections: (sections: Section[]) => void;
   addCircle: (circle: Circle) => void;
-  updateCircle: (circleId: string, updates: Partial<Circle>) => void;
-  removeCircle: (circleId: string) => void;
+  updateCircle: (circleId: number, updates: Partial<Circle>) => void;
+  removeCircle: (circleId: number) => void;
   refresh: () => Promise<void>;
   checkStale: () => boolean;
 }

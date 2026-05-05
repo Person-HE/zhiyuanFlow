@@ -4,8 +4,8 @@ import Header from '../../components/common/Header/Header';
 import { userApi, uploadApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
 import { useAuthStore } from '../../store/authStore';
-import type { MyCircleVO } from '../../types/user';
-import type { ChangePasswordRequest, ChangeEmailRequest } from '../../types/user';
+import type { CircleListVO } from '../../types/circle';
+import type { ChangePasswordRequest, ChangeEmailRequest, UpdateUserProfileRequest } from '../../types/user';
 import './Profile.css';
 
 type TabType = 'info' | 'circles';
@@ -14,7 +14,7 @@ type CircleFilter = 'all' | 'created' | 'joined';
 const Profile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('info');
   const [circleFilter, setCircleFilter] = useState<CircleFilter>('all');
-  const [myCircles, setMyCircles] = useState<MyCircleVO[]>([]);
+  const [myCircles, setMyCircles] = useState<CircleListVO[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -30,15 +30,14 @@ const Profile: React.FC = () => {
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
-  const [passwordForm, setPasswordForm] = useState<ChangePasswordRequest>({
+  const [passwordForm, setPasswordForm] = useState<ChangePasswordRequest & { confirmPassword: string }>({
     oldPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
   const [emailForm, setEmailForm] = useState<ChangeEmailRequest>({
     newEmail: '',
-    verifyCode: '',
-    password: '',
+    code: '',
   });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
@@ -63,8 +62,9 @@ const Profile: React.FC = () => {
       if (!authUser?.id) return;
       setLoading(true);
       try {
-        const result = await userApi.getMyCircles({ role: 'all' });
-        setMyCircles(result.list || []);
+        const role = circleFilter === 'all' ? 'all' : circleFilter === 'created' ? 'created' : 'member';
+        const result = await userApi.getMyCircles(role);
+        setMyCircles(result.data.list || []);
       } catch (err) {
         console.error('获取圈子失败:', err);
         setMyCircles([]);
@@ -74,7 +74,7 @@ const Profile: React.FC = () => {
     };
 
     fetchData();
-  }, [authUser?.id]);
+  }, [authUser?.id, circleFilter]);
 
   const filteredCircles = myCircles;
 
@@ -102,19 +102,13 @@ const Profile: React.FC = () => {
     try {
       setIsUploadingAvatar(true);
       const uploadResult = await uploadApi.uploadAvatar(file);
-      
-      const updatedUser = {
-        username: authUser?.username || '',
-        bio: authUser?.bio || '',
-        avatar: uploadResult.url,
-      };
-      
+
       await userApi.updateProfile({
         username: authUser?.username || '',
         bio: authUser?.bio || '',
       });
       updateUser({ avatar: uploadResult.url });
-      
+
       success('头像更换成功');
     } catch (err) {
       console.error('上传头像失败:', err);
@@ -170,14 +164,13 @@ const Profile: React.FC = () => {
 
     try {
       setIsChangingPassword(true);
-      const result = await userApi.changePassword(passwordForm);
-      if (result.success) {
-        success(result.message);
-        setShowPasswordModal(false);
-        setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-      } else {
-        error(result.message);
-      }
+      await userApi.changePassword({
+        oldPassword: passwordForm.oldPassword,
+        newPassword: passwordForm.newPassword,
+      });
+      success('密码修改成功');
+      setShowPasswordModal(false);
+      setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
       console.error('修改密码失败:', err);
       error('修改密码失败，请重试');
@@ -187,21 +180,20 @@ const Profile: React.FC = () => {
   };
 
   const handleChangeEmail = async () => {
-    if (!emailForm.newEmail || !emailForm.verifyCode || !emailForm.password) {
+    if (!emailForm.newEmail || !emailForm.code) {
       error('请填写完整信息');
       return;
     }
 
     try {
       setIsChangingEmail(true);
-      const result = await userApi.changeEmail(emailForm);
-      if (result.success) {
-        success(result.message);
-        setShowEmailModal(false);
-        setEmailForm({ newEmail: '', verifyCode: '', password: '' });
-      } else {
-        error(result.message);
-      }
+      await userApi.changeEmail({
+        newEmail: emailForm.newEmail,
+        code: emailForm.code,
+      });
+      success('邮箱修改成功，请重新登录');
+      setShowEmailModal(false);
+      setEmailForm({ newEmail: '', code: '' });
     } catch (err) {
       console.error('修改邮箱失败:', err);
       error('修改邮箱失败，请重试');
@@ -392,15 +384,15 @@ const Profile: React.FC = () => {
                     ) : filteredCircles.length > 0 ? (
                       filteredCircles.map(circle => (
                         <Link
-                          key={circle.circleId}
-                          to={`/circles/${circle.circleId}`}
+                          key={circle.id}
+                          to={`/circles/${circle.id}`}
                           className="circle-card-item handdrawn-card"
                         >
                           <div className="circle-card-main">
                             <img src={circle.coverImage || ''} alt="" className="circle-card-avatar" />
                             <div className="circle-card-info">
                               <div className="circle-card-title-row">
-                                <h4 className="circle-card-name">{circle.circleName}</h4>
+                                <h4 className="circle-card-name">{circle.name}</h4>
                                 <button className="join-btn-small">进入</button>
                               </div>
                               <div className="circle-card-stats">
@@ -414,7 +406,7 @@ const Profile: React.FC = () => {
                                 </span>
                               </div>
                               <div className="circle-card-tags">
-                                <span className="type-pill">{circle.circleType}</span>
+                                <span className="type-pill">{circle.type}</span>
                               </div>
                             </div>
                           </div>
@@ -501,20 +493,11 @@ const Profile: React.FC = () => {
                 <input 
                   type="text" 
                   className="form-input handdrawn-input" 
-                  value={emailForm.verifyCode}
-                  onChange={(e) => setEmailForm(prev => ({ ...prev, verifyCode: e.target.value }))}
+                  value={emailForm.code}
+                  onChange={(e) => setEmailForm(prev => ({ ...prev, code: e.target.value }))}
                 />
                 <button className="send-code-btn">发送验证码</button>
               </div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">当前密码（验证身份）</label>
-              <input 
-                type="password" 
-                className="form-input handdrawn-input" 
-                value={emailForm.password}
-                onChange={(e) => setEmailForm(prev => ({ ...prev, password: e.target.value }))}
-              />
             </div>
             <div className="modal-actions">
               <button className="cancel-btn" onClick={() => setShowEmailModal(false)}>取消</button>

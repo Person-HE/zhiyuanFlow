@@ -8,10 +8,11 @@ import { dataManager } from './dataManager';
 interface AuthState {
   user: User | null;
   token: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
   lastUpdated: number | null;
   isStale: boolean;
-  login: (user: User, token: string) => void;
+  login: (user: User, token: string, refreshToken: string) => void;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
   refresh: () => Promise<void>;
@@ -25,18 +26,19 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       token: null,
+      refreshToken: null,
       isAuthenticated: false,
       lastUpdated: null,
       isStale: false,
 
-      login: (user, token) => {
-        set({ user, token, isAuthenticated: true, lastUpdated: Date.now(), isStale: false });
-        dataManager.set('user:current', { user, token });
-        globalEventBus.emit('user:logged-in', { user, token, timestamp: Date.now() });
+      login: (user, token, refreshToken) => {
+        set({ user, token, refreshToken, isAuthenticated: true, lastUpdated: Date.now(), isStale: false });
+        dataManager.set('user:current', { user, token, refreshToken });
+        globalEventBus.emit('user:logged-in', { user, token, refreshToken, timestamp: Date.now() });
       },
 
       logout: () => {
-        set({ user: null, token: null, isAuthenticated: false, lastUpdated: null, isStale: false });
+        set({ user: null, token: null, refreshToken: null, isAuthenticated: false, lastUpdated: null, isStale: false });
         dataManager.delete('user:current');
         globalEventBus.emit('user:logged-out', { timestamp: Date.now() });
       },
@@ -77,7 +79,7 @@ export function useAuthSync(): (() => void) | undefined {
   if (typeof window !== 'undefined') {
     const unsubscribeLoggedIn = globalEventBus.subscribe('user:logged-in', (data: any) => {
       if (data?.user && data?.token) {
-        login(data.user, data.token);
+        login(data.user, data.token, data.refreshToken || '');
       }
     });
 

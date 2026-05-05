@@ -66,7 +66,7 @@ const SectionManagement: React.FC = () => {
   const [deleteConfirm, setDeleteConfirm] = useState<{
     isOpen: boolean;
     type: 'post' | 'chat' | null;
-    id: string | null;
+    id: number | null;
   }>({ isOpen: false, type: null, id: null });
 
   useEffect(() => {
@@ -98,7 +98,11 @@ const SectionManagement: React.FC = () => {
 
     try {
       setIsSubmittingPost(true);
-      const section = await adminApi.createPostSection(circle.id, newPostSection.name);
+      const section = await adminApi.createSection({
+        circleId: circle.id,
+        name: newPostSection.name,
+        type: 'post',
+      });
       setPostSections(prev => [...prev, section]);
       setNewPostSection({ name: '', type: 'normal' });
       success('帖子分区创建成功');
@@ -122,7 +126,11 @@ const SectionManagement: React.FC = () => {
 
     try {
       setIsSubmittingChat(true);
-      const section = await adminApi.createChatSection(circle.id, newChatSection.name);
+      const section = await adminApi.createSection({
+        circleId: circle.id,
+        name: newChatSection.name,
+        type: 'chat',
+      });
       setChatSections(prev => [...prev, section]);
       setNewChatSection({ name: '', type: 'public' });
       success('聊天分区创建成功');

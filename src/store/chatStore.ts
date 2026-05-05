@@ -1,19 +1,21 @@
 import { create } from 'zustand';
-import type { ChatMessage } from '../types/chat';
+import type { ChatMessageVO } from '../types/chat';
 import { globalEventBus } from './eventBus';
 import { dataSyncManager } from './dataSync';
 import { dataManager } from './dataManager';
 
 interface ChatState {
-  messages: Record<string, ChatMessage[]>;
-  currentSectionId: string | null;
+  messages: Record<string, ChatMessageVO[]>;
+  currentSectionId: number | null;
+  currentCircleId: number | null;
   lastUpdated: number | null;
   isStale: boolean;
-  addMessage: (sectionId: string, message: ChatMessage) => void;
-  setMessages: (sectionId: string, messages: ChatMessage[]) => void;
-  setCurrentSectionId: (sectionId: string | null) => void;
+  addMessage: (sectionId: string, message: ChatMessageVO) => void;
+  setMessages: (sectionId: string, messages: ChatMessageVO[]) => void;
+  setCurrentSectionId: (sectionId: number | null) => void;
+  setCurrentCircleId: (circleId: number | null) => void;
   clearExpiredMessages: (sectionId: string) => void;
-  markMessageAsRead: (sectionId: string, messageId: string) => void;
+  markMessageAsRead: (sectionId: string, messageId: number) => void;
   refresh: () => Promise<void>;
   checkStale: () => boolean;
 }
@@ -23,6 +25,7 @@ const STALE_THRESHOLD = 5 * 60 * 1000;
 export const useChatStore = create<ChatState>((set, get) => ({
   messages: {},
   currentSectionId: null,
+  currentCircleId: null,
   lastUpdated: null,
   isStale: false,
 
@@ -52,9 +55,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ currentSectionId: sectionId, lastUpdated: Date.now(), isStale: false });
   },
 
+  setCurrentCircleId: (circleId) => {
+    set({ currentCircleId: circleId, lastUpdated: Date.now(), isStale: false });
+  },
+
   clearExpiredMessages: (sectionId) => {
-    // 由于 ChatMessage 类型已移除 expiresAt 字段，此功能暂时保留但不过滤消息
-    // 如需实现消息过期功能，请在 ChatMessage 类型中添加 expiresAt 字段
     set((state) => ({
       lastUpdated: Date.now(),
       isStale: false,
@@ -67,7 +72,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messages: {
         ...state.messages,
         [sectionId]: (state.messages[sectionId] || []).map((m) =>
-          m.id === messageId ? { ...m, isRead: true } : m
+          m.id === messageId ? { ...m, isRead: true } as ChatMessageVO & { isRead: boolean } : m
         ),
       },
       lastUpdated: Date.now(),

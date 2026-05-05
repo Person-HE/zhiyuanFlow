@@ -11,8 +11,8 @@ interface OutletContext {
 }
 
 interface MemberWithInfo {
-  id?: string;
-  userId: string;
+  id: number;
+  userId: number;
   username: string;
   avatar: string;
   contribution: number;
@@ -25,7 +25,7 @@ const DataOverview: React.FC = () => {
   const [stats, setStats] = useState<CircleStats | null>(null);
   const [members, setMembers] = useState<MemberWithInfo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [removeMemberConfirm, setRemoveMemberConfirm] = useState<{ isOpen: boolean; memberId: string | null }>({
+  const [removeMemberConfirm, setRemoveMemberConfirm] = useState<{ isOpen: boolean; memberId: number | null }>({
     isOpen: false,
     memberId: null,
   });
@@ -36,13 +36,12 @@ const DataOverview: React.FC = () => {
       try {
         setLoading(true);
         const [statsData, membersData] = await Promise.all([
-          adminApi.getCircleStats(circle.id),
+          circleApi.getCircleStats(circle.id),
           circleApi.getMembers(circle.id),
         ]);
         setStats(statsData);
 
-        // 直接使用 CircleMemberVO 中的用户信息
-        const membersWithInfo = membersData.list.map(member => ({
+        const membersWithInfo = membersData.data.list.map(member => ({
           ...member,
           username: member.username || '未知用户',
           avatar: member.avatar || '',
@@ -76,7 +75,7 @@ const DataOverview: React.FC = () => {
     }
   };
 
-  const showRemoveConfirm = (memberId: string) => {
+  const showRemoveConfirm = (memberId: number) => {
     setRemoveMemberConfirm({ isOpen: true, memberId });
   };
 
@@ -218,7 +217,7 @@ const DataOverview: React.FC = () => {
               {member.role !== 'owner' && (
                 <button 
                   className="handdrawn-btn small danger"
-                  onClick={() => member.id && showRemoveConfirm(member.id)}
+                  onClick={() => showRemoveConfirm(member.id)}
                   disabled={isRemoving}
                 >
                   {isRemoving ? '移除中...' : '踢出'}

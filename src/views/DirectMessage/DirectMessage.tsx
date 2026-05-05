@@ -6,7 +6,7 @@ import UserHoverCard from '../../components/common/UserHoverCard/UserHoverCard';
 import { messageApi, userApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { useToast } from '../../components/common/Toast/Toast';
-import type { ContactVO, PrivateMessageVO } from '../../types/message';
+import type { MessageContactVO, PrivateMessageVO } from '../../types/message';
 import './DirectMessage.css';
 
 const DirectMessage: React.FC = () => {
@@ -15,8 +15,8 @@ const DirectMessage: React.FC = () => {
   
   const { user } = useAuthStore();
   const { success, error } = useToast();
-  const [contacts, setContacts] = useState<ContactVO[]>([]);
-  const [selectedContact, setSelectedContact] = useState<ContactVO | null>(null);
+  const [contacts, setContacts] = useState<MessageContactVO[]>([]);
+  const [selectedContact, setSelectedContact] = useState<MessageContactVO | null>(null);
   const [messages, setMessages] = useState<PrivateMessageVO[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(true);
@@ -25,12 +25,12 @@ const DirectMessage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [isSending, setIsSending] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [userCache, setUserCache] = useState<Record<string, { username: string; avatar: string }>>({});
+  const [userCache, setUserCache] = useState<Record<number, { username: string; avatar: string }>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
 
-  const currentUserId = user?.id || '1';
+  const currentUserId = user?.id || 1;
   console.log('DirectMessage - user:', user, 'currentUserId:', currentUserId);
 
   useEffect(() => {
@@ -41,16 +41,16 @@ const DirectMessage: React.FC = () => {
         setContacts(data);
         
         if (targetUserId) {
-          const existingContact = data.find(c => c.userId === targetUserId);
+          const targetUserIdNum = Number(targetUserId);
+          const existingContact = data.find(c => c.userId === targetUserIdNum);
           if (existingContact) {
             setSelectedContact(existingContact);
           } else {
-            // 目标用户不在联系人列表中，通过 API 获取用户基本信息
             try {
-              const targetUser = await userApi.getUserBriefInfo(targetUserId);
-              const newContact: ContactVO = {
-                id: `new-${targetUserId}`,
-                userId: targetUserId,
+              const targetUser = await userApi.getUserBriefInfo(targetUserIdNum);
+              const newContact: MessageContactVO = {
+                id: -targetUserIdNum,
+                userId: targetUserIdNum,
                 username: targetUser.username,
                 avatar: targetUser.avatar,
                 lastMessage: '',
@@ -77,15 +77,14 @@ const DirectMessage: React.FC = () => {
     fetchContacts();
   }, [targetUserId]);
 
-  const fetchMessages = useCallback(async (contactId: string, currentPage: number, isLoadMore = false) => {
+  const fetchMessages = useCallback(async (contactId: number, currentPage: number, isLoadMore = false) => {
     try {
       if (isLoadMore) {
         setLoadingMore(true);
       }
-      // getChatHistory 返回 PaginatedResponse<PrivateMessageVO>，结构为 { list, pagination }
-      const result = await messageApi.getChatHistory(contactId, { page: currentPage, pageSize: 20 });
-      const list = result.list || [];
-      const more = currentPage < (result.pagination?.totalPages || 1);
+      const result = await messageApi.getChatHistory(contactId, { page: currentPage, size: 20 });
+      const list = result.data.list || [];
+      const more = currentPage < (result.data.pagination?.totalPages || 1);
 
       if (isLoadMore) {
         setMessages(prev => [...list, ...prev]);
@@ -104,10 +103,10 @@ const DirectMessage: React.FC = () => {
     if (selectedContact) {
       setPage(1);
       fetchMessages(selectedContact.userId, 1, false);
-      messageApi.markMessagesAsRead(selectedContact.userId);
+      messageApi.markMessagesAsRead({ contactId: String(selectedContact.userId) });
       setContacts(prev =>
         prev.map(c =>
-          c.id === selectedContact.id ? { ...c, unreadCount: 0 } : c
+          c.userId === selectedContact.userId ? { ...c, unreadCount: 0 } : c
         )
       );
     }
@@ -180,7 +179,7 @@ const DirectMessage: React.FC = () => {
 
       setContacts(prev =>
         prev.map(c =>
-          c.id === selectedContact.id
+          c.userId === selectedContact.userId
             ? { ...c, lastMessage: inputText, lastMessageTime: new Date().toISOString() }
             : c
         )
@@ -207,12 +206,10 @@ const DirectMessage: React.FC = () => {
     setShowEmojiPicker(false);
   };
 
-  const getUserInfo = useCallback(async (userId: string) => {
-    // 先从缓存中查找
+  const getUserInfo = useCallback(async (userId: number) => {
     if (userCache[userId]) {
       return userCache[userId];
     }
-    // 缓存中没有，通过 API 获取并缓存
     try {
       const userInfo = await userApi.getUserBriefInfo(userId);
       const userData = { username: userInfo.username, avatar: userInfo.avatar };

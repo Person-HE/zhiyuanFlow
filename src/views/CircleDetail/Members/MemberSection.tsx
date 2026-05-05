@@ -16,15 +16,14 @@ const MemberSection: React.FC = () => {
   const [members, setMembers] = useState<CircleMemberVO[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const currentUserId = user?.id || '1';
+  const currentUserId = user?.id || 1;
 
   useEffect(() => {
-    // 获取圈子成员
     const fetchMembers = async () => {
       try {
         setLoading(true);
-        const result = await circleApi.getMembers(circle.id);
-        setMembers(result.list || []);
+        const result = await circleApi.getMembers(circle.id, { page: 1, size: 100 });
+        setMembers(result.data.list || []);
       } catch (err) {
         console.error('获取圈子成员失败:', err);
         setMembers([]);

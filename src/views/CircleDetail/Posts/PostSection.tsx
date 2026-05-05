@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useOutletContext } from 'react-router-dom';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
-import { postApi, circleApi, uploadApi } from '../../../api';
+import { postApi, circleApi, uploadApi, commentApi } from '../../../api';
 import { useAuthStore } from '../../../store/authStore';
 import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
 import CommentSection from '../../../components/common/CommentSection/CommentSection';
 import { useToast } from '../../../components/common/Toast/Toast';
-import type { Post, Comment as PostComment } from '../../../types/post';
-import type { Circle, Section } from '../../../types/circle';
+import type { Post } from '../../../types/post';
+import type { CommentVO } from '../../../types/comment';
+import type { Circle, SectionVO } from '../../../types/circle';
 import './Posts.css';
 
 interface OutletContext {
@@ -25,13 +26,15 @@ interface PostActionState {
 
 const PostSection: React.FC = () => {
   const { circleId, sectionId } = useParams<{ circleId: string; sectionId?: string }>();
+  const circleIdNum = Number(circleId);
+  const sectionIdNum = sectionId ? Number(sectionId) : undefined;
   const { circle } = useOutletContext<OutletContext>();
   const { user } = useAuthStore();
   const { success, error } = useToast();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [postContent, setPostContent] = useState('');
-  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  const [expandedComments, setExpandedComments] = useState<Set<number>>(new Set());
   const [isPublishing, setIsPublishing] = useState(false);
   const [actionStates, setActionStates] = useState<PostActionState>({});
   const [animatingActions, setAnimatingActions] = useState<Set<string>>(new Set());
@@ -42,17 +45,16 @@ const PostSection: React.FC = () => {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
 
-  const currentUserId = user?.id || '1';
-  const [sections, setSections] = useState<Section[]>([]);
-  const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
+  const currentUserId = user?.id || 1;
+  const [sections, setSections] = useState<SectionVO[]>([]);
+  const [postComments, setPostComments] = useState<Record<number, CommentVO[]>>({});
 
   // 获取分区信息
   useEffect(() => {
     const fetchSections = async () => {
-      if (!circleId) return;
+      if (!circleIdNum) return;
       try {
-        const result = await circleApi.getSections(circleId);
-        // 合并 postSections 和 chatSections，只取 type 为 'post' 的
+        const result = await circleApi.getSections(circleIdNum);
         const allSections = [...(result.postSections || []), ...(result.chatSections || [])];
         setSections(allSections);
       } catch (err) {
@@ -61,13 +63,13 @@ const PostSection: React.FC = () => {
     };
 
     fetchSections();
-  }, [circleId]);
+  }, [circleIdNum]);
 
   const postSections = sections.filter(s => s.type === 'post');
 
   const getCurrentSectionInfo = () => {
-    if (sectionId) {
-      const section = postSections.find(s => s.id === sectionId);
+    if (sectionIdNum) {
+      const section = postSections.find(s => s.id === sectionIdNum);
       return section || null;
     }
     return null;
@@ -87,12 +89,12 @@ const PostSection: React.FC = () => {
 
   useEffect(() => {
     const fetchPosts = async () => {
-      if (!circleId) return;
+      if (!circleIdNum) return;
       try {
         setLoading(true);
         const fetchType = currentSectionType ? currentSectionType as string : undefined;
-        const result = await postApi.getPosts({ circleId, sectionId, type: fetchType });
-        setPosts(result.list);
+        const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: fetchType });
+        setPosts(result.data.list);
       } catch (err) {
         console.error('获取帖子失败:', err);
       } finally {
@@ -101,7 +103,7 @@ const PostSection: React.FC = () => {
     };
 
     fetchPosts();
-  }, [circleId, sectionId, currentSectionType]);
+  }, [circleIdNum, sectionIdNum, currentSectionType]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -165,9 +167,9 @@ const PostSection: React.FC = () => {
       error('请输入帖子内容');
       return;
     }
-    if (!circleId || isPublishing) return;
+    if (!circleIdNum || isPublishing) return;
 
-    const targetSectionId = sectionId || postSections[0]?.id || 'default';
+    const targetSectionId = sectionIdNum || postSections[0]?.id || 0;
     const postType = lockedPostType;
 
     try {
@@ -177,7 +179,7 @@ const PostSection: React.FC = () => {
       if (postImageFiles.length > 0) {
         setIsUploadingImages(true);
         try {
-          const uploadResults = await uploadApi.uploadImages(postImageFiles);
+          const uploadResults = await Promise.all(postImageFiles.map(f => uploadApi.uploadPostImage(f)));
           uploadedImageUrls = uploadResults.map(r => r.url);
         } catch (uploadErr) {
           console.error('上传图片失败:', uploadErr);
@@ -189,14 +191,14 @@ const PostSection: React.FC = () => {
       }
 
       await postApi.createPost({
-        circleId,
+        circleId: circleIdNum,
         sectionId: targetSectionId,
         type: postType as any,
         content: postContent,
         images: uploadedImageUrls.length > 0 ? uploadedImageUrls : undefined,
       });
-      const result = await postApi.getPosts({ circleId, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       setPostContent('');
       setPostImages([]);
       setPostImageFiles([]);
@@ -220,7 +222,7 @@ const PostSection: React.FC = () => {
     }, 600);
   };
 
-  const handleLike = async (postId: string) => {
+  const handleLike = async (postId: number) => {
     const actionKey = `${postId}-like`;
     if (actionStates[postId]?.liking) return;
 
@@ -231,9 +233,9 @@ const PostSection: React.FC = () => {
     triggerAnimation(actionKey);
 
     try {
-      await postApi.likePost(postId);
-      const result = await postApi.getPosts({ circleId: circleId!, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      await postApi.interactPost(postId, { postId, type: 'like' });
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       success('点赞成功');
     } catch (err) {
       console.error('点赞失败:', err);
@@ -246,7 +248,7 @@ const PostSection: React.FC = () => {
     }
   };
 
-  const handleDislike = async (postId: string) => {
+  const handleDislike = async (postId: number) => {
     const actionKey = `${postId}-dislike`;
     if (actionStates[postId]?.disliking) return;
 
@@ -257,9 +259,9 @@ const PostSection: React.FC = () => {
     triggerAnimation(actionKey);
 
     try {
-      await postApi.dislikePost(postId);
-      const result = await postApi.getPosts({ circleId: circleId!, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      await postApi.interactPost(postId, { postId, type: 'dislike' });
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       success('拉踩成功');
     } catch (err) {
       console.error('操作失败:', err);
@@ -272,7 +274,7 @@ const PostSection: React.FC = () => {
     }
   };
 
-  const handleHug = async (postId: string) => {
+  const handleHug = async (postId: number) => {
     const actionKey = `${postId}-hug`;
     if (actionStates[postId]?.hugging) return;
 
@@ -283,9 +285,9 @@ const PostSection: React.FC = () => {
     triggerAnimation(actionKey);
 
     try {
-      await postApi.likePost(postId);
-      const result = await postApi.getPosts({ circleId: circleId!, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      await postApi.interactPost(postId, { postId, type: 'like' });
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       success('抱抱成功');
     } catch (err) {
       console.error('抱抱失败:', err);
@@ -298,7 +300,7 @@ const PostSection: React.FC = () => {
     }
   };
 
-  const handleApply = async (postId: string) => {
+  const handleApply = async (postId: number) => {
     const actionKey = `${postId}-apply`;
     if (actionStates[postId]?.applying) return;
     
@@ -322,37 +324,36 @@ const PostSection: React.FC = () => {
     }
   };
 
-  const toggleComments = async (postId: string) => {
+  const toggleComments = async (postId: number) => {
     setExpandedComments(prev => {
       const next = new Set(prev);
       if (next.has(postId)) {
         next.delete(postId);
       } else {
         next.add(postId);
-        // 加载评论
         loadComments(postId);
       }
       return next;
     });
   };
 
-  const loadComments = async (postId: string) => {
+  const loadComments = async (postId: number) => {
     try {
-      const result = await postApi.getComments(postId);
+      const result = await commentApi.getComments(postId);
       setPostComments(prev => ({
         ...prev,
-        [postId]: result.list
+        [postId]: result.data.list
       }));
     } catch (err) {
       console.error('加载评论失败:', err);
     }
   };
 
-  const handleAddComment = async (postId: string, content: string, parentId?: string) => {
+  const handleAddComment = async (postId: number, content: string, parentId?: number) => {
     try {
-      await postApi.addComment(postId, { content, parentId });
-      const result = await postApi.getPosts({ circleId: circleId!, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      await commentApi.createComment({ postId, content, parentCommentId: parentId });
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       success('评论成功');
     } catch (err) {
       console.error('评论失败:', err);
@@ -360,11 +361,11 @@ const PostSection: React.FC = () => {
     }
   };
 
-  const handleDeleteComment = async (postId: string, commentId: string) => {
+  const handleDeleteComment = async (_postId: number, commentId: number) => {
     try {
-      await postApi.deleteComment(postId, commentId);
-      const result = await postApi.getPosts({ circleId: circleId!, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      await commentApi.deleteComment(commentId);
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       success('评论删除成功');
     } catch (err) {
       console.error('删除评论失败:', err);
@@ -372,11 +373,11 @@ const PostSection: React.FC = () => {
     }
   };
 
-  const handleLikeComment = async (postId: string, commentId: string) => {
+  const handleLikeComment = async (_postId: number, commentId: number) => {
     try {
-      await postApi.likeComment(postId, commentId);
-      const result = await postApi.getPosts({ circleId: circleId!, sectionId, type: currentSectionType ? currentSectionType as string : undefined });
-      setPosts(result.list);
+      await commentApi.likeComment(commentId);
+      const result = await postApi.getPosts({ circleId: circleIdNum, sectionId: sectionIdNum, type: currentSectionType ? currentSectionType as string : undefined });
+      setPosts(result.data.list);
       success('点赞评论成功');
     } catch (err) {
       console.error('点赞评论失败:', err);
@@ -520,12 +521,12 @@ const PostSection: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <UserHoverCard userId={post.authorId || ''}>
+                        <UserHoverCard userId={post.authorId}>
                           <div className="author-avatar clickable">
                             <img src={post.authorAvatar} alt="" />
                           </div>
                         </UserHoverCard>
-                        <UserHoverCard userId={post.authorId || ''}>
+                        <UserHoverCard userId={post.authorId}>
                           <span className="author-name clickable">{post.authorName}</span>
                         </UserHoverCard>
                       </>
@@ -613,10 +614,6 @@ const PostSection: React.FC = () => {
               {expandedComments.has(post.id) && (
                 <CommentSection
                   postId={post.id}
-                  comments={postComments[post.id] || []}
-                  onAddComment={(content, parentId) => handleAddComment(post.id, content, parentId)}
-                  onLikeComment={(commentId) => handleLikeComment(post.id, commentId)}
-                  onDeleteComment={(commentId) => handleDeleteComment(post.id, commentId)}
                   isAnonymous={post.type === 'anonymous'}
                 />
               )}

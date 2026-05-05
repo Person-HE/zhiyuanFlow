@@ -1,24 +1,23 @@
 import { create } from 'zustand';
-import type { Post } from '../types/post';
+import type { PostVO } from '../types/post';
 import { globalEventBus } from './eventBus';
 import { dataSyncManager } from './dataSync';
 import { dataManager } from './dataManager';
 
 interface PostState {
-  posts: Post[];
-  currentPost: Post | null;
+  posts: PostVO[];
+  currentPost: PostVO | null;
   loading: boolean;
   lastUpdated: number | null;
   isStale: boolean;
-  setPosts: (posts: Post[]) => void;
-  addPost: (post: Post) => void;
-  updatePost: (postId: string, updates: Partial<Post>) => void;
-  deletePost: (postId: string) => void;
-  setCurrentPost: (post: Post | null) => void;
+  setPosts: (posts: PostVO[]) => void;
+  addPost: (post: PostVO) => void;
+  updatePost: (postId: number, updates: Partial<PostVO>) => void;
+  deletePost: (postId: number) => void;
+  setCurrentPost: (post: PostVO | null) => void;
   setLoading: (loading: boolean) => void;
-  likePost: (postId: string) => void;
-  unlikePost: (postId: string) => void;
-  addComment: (postId: string, comment: any) => void;
+  interactPost: (postId: number, type: 'like' | 'dislike') => void;
+  addComment: (postId: number, comment: any) => void;
   refresh: () => Promise<void>;
   checkStale: () => boolean;
 }
@@ -77,39 +76,34 @@ export const usePostStore = create<PostState>((set, get) => ({
 
   setLoading: (loading) => set({ loading }),
 
-  likePost: (postId) => {
-    set((state) => ({
-      posts: state.posts.map((p) =>
-        p.id === postId ? { ...p, likeCount: (p.likeCount || 0) + 1, isLiked: true } : p
-      ),
-      currentPost:
-        state.currentPost?.id === postId
-          ? { ...state.currentPost, likeCount: (state.currentPost.likeCount || 0) + 1, isLiked: true }
-          : state.currentPost,
-      lastUpdated: Date.now(),
-      isStale: false,
-    }));
-    globalEventBus.emit('post:liked', { postId, timestamp: Date.now() });
-  },
-
-  unlikePost: (postId) => {
+  interactPost: (postId, type) => {
+    const delta = type === 'like' ? 1 : -1;
     set((state) => ({
       posts: state.posts.map((p) =>
         p.id === postId
-          ? { ...p, likeCount: Math.max((p.likeCount || 0) - 1, 0), isLiked: false }
+          ? {
+              ...p,
+              likeCount: type === 'like' ? (p.likeCount || 0) + 1 : Math.max((p.likeCount || 0) - 1, 0),
+              dislikeCount: type === 'dislike' ? (p.dislikeCount || 0) + 1 : Math.max((p.dislikeCount || 0) - 1, 0),
+              isLiked: type === 'like' ? !p.isLiked : false,
+              isDisliked: type === 'dislike' ? !p.isDisliked : false,
+            }
           : p
       ),
       currentPost:
         state.currentPost?.id === postId
           ? {
               ...state.currentPost,
-              likeCount: Math.max((state.currentPost.likeCount || 0) - 1, 0),
-              isLiked: false,
+              likeCount: type === 'like' ? (state.currentPost.likeCount || 0) + 1 : Math.max((state.currentPost.likeCount || 0) - 1, 0),
+              dislikeCount: type === 'dislike' ? (state.currentPost.dislikeCount || 0) + 1 : Math.max((state.currentPost.dislikeCount || 0) - 1, 0),
+              isLiked: type === 'like' ? !state.currentPost.isLiked : false,
+              isDisliked: type === 'dislike' ? !state.currentPost.isDisliked : false,
             }
           : state.currentPost,
       lastUpdated: Date.now(),
       isStale: false,
     }));
+    globalEventBus.emit('post:interacted', { postId, type, timestamp: Date.now() });
   },
 
   addComment: (postId, comment) => {
@@ -151,7 +145,7 @@ export function usePostSync(): (() => void) | undefined {
   const addPost = usePostStore((state) => state.addPost);
   const updatePost = usePostStore((state) => state.updatePost);
   const deletePost = usePostStore((state) => state.deletePost);
-  const likePost = usePostStore((state) => state.likePost);
+  const interactPost = usePostStore((state) => state.interactPost);
   const addComment = usePostStore((state) => state.addComment);
 
   if (typeof window !== 'undefined') {
@@ -173,9 +167,9 @@ export function usePostSync(): (() => void) | undefined {
       }
     });
 
-    const unsubscribeLiked = globalEventBus.subscribe('post:liked', (data: any) => {
-      if (data?.postId) {
-        likePost(data.postId);
+    const unsubscribeInteracted = globalEventBus.subscribe('post:interacted', (data: any) => {
+      if (data?.postId && data?.type) {
+        interactPost(data.postId, data.type);
       }
     });
 
@@ -189,7 +183,7 @@ export function usePostSync(): (() => void) | undefined {
       unsubscribeCreated();
       unsubscribeUpdated();
       unsubscribeDeleted();
-      unsubscribeLiked();
+      unsubscribeInteracted();
       unsubscribeCommented();
     };
   }

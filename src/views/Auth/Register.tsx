@@ -24,7 +24,7 @@ const Register: React.FC = () => {
     setError('');
     try {
       const response = await authApi.register({ username, email, password, confirmPassword });
-      login(response.user, response.token);
+      login(response.user, response.token, response.refreshToken);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || '注册失败，请重试');

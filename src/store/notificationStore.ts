@@ -1,23 +1,24 @@
 import { create } from 'zustand';
-import type { Notification, Contact, PrivateMessage } from '../types/message';
+import type { NotificationVO } from '../types/notification';
+import type { MessageContactVO, PrivateMessageVO } from '../types/message';
 import { globalEventBus } from './eventBus';
 import { dataSyncManager } from './dataSync';
 import { dataManager } from './dataManager';
 
 interface NotificationState {
-  notifications: Notification[];
-  contacts: Contact[];
-  privateMessages: Record<string, PrivateMessage[]>;
+  notifications: NotificationVO[];
+  contacts: MessageContactVO[];
+  privateMessages: Record<string, PrivateMessageVO[]>;
   unreadCount: number;
   lastUpdated: number | null;
   isStale: boolean;
-  setNotifications: (notifications: Notification[]) => void;
-  addNotification: (notification: Notification) => void;
-  markAsRead: (id: string) => void;
+  setNotifications: (notifications: NotificationVO[]) => void;
+  addNotification: (notification: NotificationVO) => void;
+  markAsRead: (id: number) => void;
   markAllAsRead: () => void;
-  setContacts: (contacts: Contact[]) => void;
-  addPrivateMessage: (userId: string, message: PrivateMessage) => void;
-  setPrivateMessages: (userId: string, messages: PrivateMessage[]) => void;
+  setContacts: (contacts: MessageContactVO[]) => void;
+  addPrivateMessage: (userId: string, message: PrivateMessageVO) => void;
+  setPrivateMessages: (userId: string, messages: PrivateMessageVO[]) => void;
   setUnreadCount: (count: number) => void;
   refresh: () => Promise<void>;
   checkStale: () => boolean;

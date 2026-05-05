@@ -2,44 +2,29 @@ import React, { useState } from 'react';
 import Avatar from '../../common/Avatar/Avatar';
 import UserCard from '../../common/UserCard/UserCard';
 import { format } from '../../../utils/format';
-import type { Post } from '../../../types/post';
+import { postApi } from '../../../api';
+import type { PostVO } from '../../../types/post';
 import './PostCard.css';
 
 interface Props {
-  post: Post;
+  post: PostVO;
 }
 
 const NormalPostCard: React.FC<Props> = ({ post }) => {
-  const [liked, setLiked] = useState(false);
-  const [disliked, setDisliked] = useState(false);
+  const [liked, setLiked] = useState(post.isLiked);
+  const [disliked, setDisliked] = useState(post.isDisliked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [dislikeCount, setDislikeCount] = useState(post.dislikeCount);
 
-  const handleLike = () => {
-    if (liked) {
-      setLiked(false);
-      setLikeCount(likeCount - 1);
-    } else {
-      setLiked(true);
-      setLikeCount(likeCount + 1);
-      if (disliked) {
-        setDisliked(false);
-        setDislikeCount(dislikeCount - 1);
-      }
-    }
-  };
-
-  const handleDislike = () => {
-    if (disliked) {
-      setDisliked(false);
-      setDislikeCount(dislikeCount - 1);
-    } else {
-      setDisliked(true);
-      setDislikeCount(dislikeCount + 1);
-      if (liked) {
-        setLiked(false);
-        setLikeCount(likeCount - 1);
-      }
+  const handleInteract = async (type: 'like' | 'dislike') => {
+    try {
+      const result = await postApi.interactPost(post.id, { postId: post.id, type });
+      setLikeCount(result.likeCount);
+      setDislikeCount(result.dislikeCount);
+      setLiked(result.isLiked);
+      setDisliked(result.isDisliked);
+    } catch (error) {
+      console.error('交互失败:', error);
     }
   };
 
@@ -48,12 +33,12 @@ const NormalPostCard: React.FC<Props> = ({ post }) => {
       {post.isPinned && <div className="pinned-badge">置顶</div>}
 
       <div className="post-header">
-        <UserCard userId={post.authorId || ''}>
-          <Avatar src={post.authorAvatar || ''} alt={post.authorName || '匿名用户'} />
+        <UserCard userId={post.authorId}>
+          <Avatar src={post.authorAvatar} alt={post.authorName} />
         </UserCard>
         <div className="post-meta">
-          <UserCard userId={post.authorId || ''}>
-            <span className="post-author">{post.authorName || '匿名用户'}</span>
+          <UserCard userId={post.authorId}>
+            <span className="post-author">{post.authorName}</span>
           </UserCard>
           <span className="post-time">{format.relativeTime(post.createdAt)}</span>
         </div>
@@ -71,10 +56,10 @@ const NormalPostCard: React.FC<Props> = ({ post }) => {
       </div>
 
       <div className="post-actions">
-        <button className={`action-btn ${liked ? 'active' : ''}`} onClick={handleLike}>
+        <button className={`action-btn ${liked ? 'active' : ''}`} onClick={() => handleInteract('like')}>
           👍 {likeCount}
         </button>
-        <button className={`action-btn ${disliked ? 'active' : ''}`} onClick={handleDislike}>
+        <button className={`action-btn ${disliked ? 'active' : ''}`} onClick={() => handleInteract('dislike')}>
           👎 {dislikeCount}
         </button>
         <button className="action-btn">

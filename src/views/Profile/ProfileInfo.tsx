@@ -3,6 +3,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useToast } from '../../components/common/Toast/Toast';
 import { uploadApi, userApi } from '../../api';
 import Avatar from '../../components/common/Avatar/Avatar';
+import type { UpdateUserProfileRequest } from '../../types/user';
 import './Profile.css';
 
 const ProfileInfo: React.FC = () => {
@@ -65,11 +66,13 @@ const ProfileInfo: React.FC = () => {
             username: user?.username || '',
             tag: user?.tag || '',
             bio: user?.bio || '',
-            avatar: uploadResult.url,
           };
-          
+
           await userApi.updateProfile(updatedUser);
-          updateUser(updatedUser);
+          updateUser({
+            ...updatedUser,
+            avatar: uploadResult.url,
+          });
           setAvatarPreview(null);
           setAvatarFile(null);
           success('头像更换成功');
@@ -120,13 +123,17 @@ const ProfileInfo: React.FC = () => {
         }
       }
 
-      const updatedUser = {
-        ...formData,
-        avatar: avatarUrl,
+      const updatedUser: UpdateUserProfileRequest = {
+        username: formData.username,
+        tag: formData.tag,
+        bio: formData.bio,
       };
-      
+
       await userApi.updateProfile(updatedUser);
-      updateUser(updatedUser);
+      updateUser({
+        ...updatedUser,
+        avatar: avatarUrl,
+      });
       setIsEditing(false);
       setAvatarPreview(null);
       setAvatarFile(null);

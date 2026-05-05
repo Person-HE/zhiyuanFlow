@@ -1,44 +1,27 @@
-import type { Post, Comment, Application } from '../../types/post';
+import type { PostVO } from '../../types/post';
+import type { CommentVO } from '../../types/comment';
 
-// ============================================
-// 帖子数据模块
-// 包含：普通帖、匿名帖、求助帖、招募帖
-// 关联关系：
-//   - authorId -> users.ts 中的用户ID
-//   - circleId -> circles.ts 中的圈子ID
-//   - sectionId -> circles.ts 中圈子的 postSections ID
-// ============================================
-
-// Mock专用的Comment类型 - 扩展了基础Comment类型
-export interface MockComment extends Comment {
+export interface MockComment extends CommentVO {
   likes: number;
   replies?: MockComment[];
   isBestReply?: boolean;
 }
 
-// Mock专用的Application类型 - 扩展了基础Application类型
-export interface MockApplication extends Application {
-  applicantTag: string;
-  applicantBio: string;
-}
-
-// Mock专用的Post类型 - 扩展了基础Post类型
-export interface MockPost extends Post {
+export interface MockPost extends PostVO {
   likes: number;
   dislikes: number;
   hugs: number;
   comments?: MockComment[];
-  applications?: MockApplication[];
-  bestReplyId?: string;
+  bestReplyId?: number;
 }
 
 export const mockPosts: MockPost[] = [
   {
-    id: 'post1',
-    circleId: '1',
-    sectionId: 'p1',
+    id: 1001,
+    circleId: 1,
+    sectionId: 1,
     type: 'normal',
-    authorId: '1',
+    authorId: 1,
     authorName: '小明',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming',
     content: '今天分享一个配色方案，深蓝色系搭配暖橙色，非常适合设计师使用。配色方案：主色#2A3A68，辅色#FF8C42，强调色#5F7A3C。',
@@ -56,11 +39,12 @@ export const mockPosts: MockPost[] = [
     hugs: 0,
     comments: [
       {
-        id: 'c1',
-        postId: 'post1',
-        parentId: undefined,
-        level: 1,
-        authorId: '2',
+        id: 2001,
+        postId: 1001,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 2,
         authorName: '小红',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
         content: '这个配色方案真的很棒！已收藏',
@@ -69,15 +53,17 @@ export const mockPosts: MockPost[] = [
         commentCount: 1,
         isBest: false,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-15T10:00:00Z',
         likes: 5,
         replies: [
           {
-            id: 'c1r1',
-            postId: 'post1',
-            parentId: 'c1',
-            level: 2,
-            authorId: '1',
+            id: 2002,
+            postId: 1001,
+            parentCommentId: 2001,
+            replyToId: 2001,
+            replyToName: '小红',
+            authorId: 1,
             authorName: '小明',
             authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming',
             content: '谢谢喜欢！后续还会分享更多设计资源',
@@ -86,15 +72,17 @@ export const mockPosts: MockPost[] = [
             commentCount: 1,
             isBest: false,
             isLiked: false,
+            isDisliked: false,
             createdAt: '2024-01-15T10:30:00Z',
             likes: 2,
             replies: [
               {
-                id: 'c1r1r1',
-                postId: 'post1',
-                parentId: 'c1r1',
-                level: 3,
-                authorId: '3',
+                id: 2003,
+                postId: 1001,
+                parentCommentId: 2002,
+                replyToId: 2002,
+                replyToName: '小明',
+                authorId: 3,
                 authorName: '张三',
                 authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
                 content: '期待更多分享！',
@@ -103,6 +91,7 @@ export const mockPosts: MockPost[] = [
                 commentCount: 0,
                 isBest: false,
                 isLiked: false,
+                isDisliked: false,
                 createdAt: '2024-01-15T11:00:00Z',
                 likes: 1,
                 replies: [],
@@ -112,11 +101,12 @@ export const mockPosts: MockPost[] = [
         ],
       },
       {
-        id: 'c2',
-        postId: 'post1',
-        parentId: undefined,
-        level: 1,
-        authorId: '3',
+        id: 2004,
+        postId: 1001,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 3,
         authorName: '张三',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
         content: '配色很专业，有没有Figma版本可以分享？',
@@ -125,6 +115,7 @@ export const mockPosts: MockPost[] = [
         commentCount: 0,
         isBest: false,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-15T11:30:00Z',
         likes: 3,
         replies: [],
@@ -133,11 +124,11 @@ export const mockPosts: MockPost[] = [
     createdAt: '2024-01-15T08:00:00Z',
   },
   {
-    id: 'post2',
-    circleId: '1',
-    sectionId: 'p2',
+    id: 1002,
+    circleId: 1,
+    sectionId: 2,
     type: 'normal',
-    authorId: '7',
+    authorId: 7,
     authorName: '钱七',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=qianqi',
     content: '分享一套最新的UI组件库设计稿，采用手绘风格，包含按钮、表单、卡片等基础组件。组件库遵循原子设计原则，共拆分为8个设计token。',
@@ -155,11 +146,12 @@ export const mockPosts: MockPost[] = [
     hugs: 0,
     comments: [
       {
-        id: 'c3',
-        postId: 'post2',
-        parentId: undefined,
-        level: 1,
-        authorId: '5',
+        id: 2005,
+        postId: 1002,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 5,
         authorName: '王五',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=wangwu',
         content: '组件库很全面，支持一下',
@@ -168,15 +160,17 @@ export const mockPosts: MockPost[] = [
         commentCount: 1,
         isBest: false,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-14T15:00:00Z',
         likes: 8,
         replies: [
           {
-            id: 'c3r1',
-            postId: 'post2',
-            parentId: 'c3',
-            level: 2,
-            authorId: '7',
+            id: 2006,
+            postId: 1002,
+            parentCommentId: 2005,
+            replyToId: 2005,
+            replyToName: '王五',
+            authorId: 7,
             authorName: '钱七',
             authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=qianqi',
             content: '感谢支持！有问题可以在评论区提问',
@@ -185,6 +179,7 @@ export const mockPosts: MockPost[] = [
             commentCount: 0,
             isBest: false,
             isLiked: false,
+            isDisliked: false,
             createdAt: '2024-01-14T15:30:00Z',
             likes: 4,
             replies: [],
@@ -195,11 +190,11 @@ export const mockPosts: MockPost[] = [
     createdAt: '2024-01-14T14:30:00Z',
   },
   {
-    id: 'post3',
-    circleId: '2',
-    sectionId: 'p4',
+    id: 1003,
+    circleId: 2,
+    sectionId: 4,
     type: 'normal',
-    authorId: '3',
+    authorId: 3,
     authorName: '张三',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
     content: 'React 18带来了很多新特性，特别是Concurrent Mode让大型应用的交互变得更加流畅。今天我们来聊聊如何使用startTransition优化用户体验。',
@@ -217,11 +212,12 @@ export const mockPosts: MockPost[] = [
     hugs: 0,
     comments: [
       {
-        id: 'c4',
-        postId: 'post3',
-        parentId: undefined,
-        level: 1,
-        authorId: '6',
+        id: 2007,
+        postId: 1003,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 6,
         authorName: '赵六',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhaoliu',
         content: 'startTransition确实很好用，特别是处理大数据列表的时候',
@@ -230,15 +226,17 @@ export const mockPosts: MockPost[] = [
         commentCount: 1,
         isBest: false,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-15T09:00:00Z',
         likes: 12,
         replies: [
           {
-            id: 'c4r1',
-            postId: 'post3',
-            parentId: 'c4',
-            level: 2,
-            authorId: '3',
+            id: 2008,
+            postId: 1003,
+            parentCommentId: 2007,
+            replyToId: 2007,
+            replyToName: '赵六',
+            authorId: 3,
             authorName: '张三',
             authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
             content: '是的，还可以配合useDeferredValue一起使用效果更佳',
@@ -247,6 +245,7 @@ export const mockPosts: MockPost[] = [
             commentCount: 0,
             isBest: false,
             isLiked: false,
+            isDisliked: false,
             createdAt: '2024-01-15T09:30:00Z',
             likes: 6,
             replies: [],
@@ -257,11 +256,11 @@ export const mockPosts: MockPost[] = [
     createdAt: '2024-01-15T08:30:00Z',
   },
   {
-    id: 'emotion1',
-    circleId: '3',
-    sectionId: 'p6',
+    id: 2001,
+    circleId: 3,
+    sectionId: 6,
     type: 'anonymous',
-    authorId: '2',
+    authorId: 2,
     authorName: '匿名用户',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=anonymous',
     content: '今天心情很低落，工作上遇到了一些困难。但是我相信只要坚持下去，一定能够克服的。希望明天会更好...',
@@ -281,11 +280,11 @@ export const mockPosts: MockPost[] = [
     createdAt: '2024-01-15T20:00:00Z',
   },
   {
-    id: 'emotion2',
-    circleId: '3',
-    sectionId: 'p7',
+    id: 2002,
+    circleId: 3,
+    sectionId: 7,
     type: 'anonymous',
-    authorId: '4',
+    authorId: 4,
     authorName: '匿名用户',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=anonymous',
     content: '刚刚和男朋友吵架了，心情很差。有时候真的觉得很累，不知道该怎么办。希望有人能给我一些建议。',
@@ -303,11 +302,12 @@ export const mockPosts: MockPost[] = [
     hugs: 89,
     comments: [
       {
-        id: 'c5',
-        postId: 'emotion2',
-        parentId: undefined,
-        level: 1,
-        authorId: '1',
+        id: 2009,
+        postId: 2002,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 1,
         authorName: '小明',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming',
         content: '抱抱你～沟通是解决问题的关键',
@@ -316,6 +316,7 @@ export const mockPosts: MockPost[] = [
         commentCount: 0,
         isBest: false,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-15T21:00:00Z',
         likes: 15,
         replies: [],
@@ -324,11 +325,11 @@ export const mockPosts: MockPost[] = [
     createdAt: '2024-01-15T19:00:00Z',
   },
   {
-    id: 'emotion3',
-    circleId: '3',
-    sectionId: 'p6',
+    id: 2003,
+    circleId: 3,
+    sectionId: 6,
     type: 'anonymous',
-    authorId: '5',
+    authorId: 5,
     authorName: '匿名用户',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=anonymous',
     content: '今天终于完成了人生第一场马拉松，虽然成绩不是很理想，但是感觉自己棒棒的！给自己点个赞！',
@@ -348,11 +349,11 @@ export const mockPosts: MockPost[] = [
     createdAt: '2024-01-14T18:00:00Z',
   },
   {
-    id: 'help1',
-    circleId: '4',
-    sectionId: 'p8',
+    id: 3001,
+    circleId: 4,
+    sectionId: 8,
     type: 'help',
-    authorId: '2',
+    authorId: 2,
     authorName: '小红',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
     content: '有没有一起备考公务员的学习伙伴？准备参加明年的国考，现在开始准备时间应该够了。希望能找到志同道合的小伙伴一起监督学习。',
@@ -370,11 +371,12 @@ export const mockPosts: MockPost[] = [
     hugs: 0,
     comments: [
       {
-        id: 'c6',
-        postId: 'help1',
-        parentId: undefined,
-        level: 1,
-        authorId: '4',
+        id: 2010,
+        postId: 3001,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 4,
         authorName: '李四',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi',
         content: '我也想考公务员，可以一起吗？',
@@ -383,16 +385,18 @@ export const mockPosts: MockPost[] = [
         commentCount: 2,
         isBest: true,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-15T10:00:00Z',
         likes: 8,
         isBestReply: true,
         replies: [
           {
-            id: 'c6r1',
-            postId: 'help1',
-            parentId: 'c6',
-            level: 2,
-            authorId: '2',
+            id: 2011,
+            postId: 3001,
+            parentCommentId: 2010,
+            replyToId: 2010,
+            replyToName: '李四',
+            authorId: 2,
             authorName: '小红',
             authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
             content: '当然可以！加个微信吧：xiaohong123',
@@ -401,15 +405,17 @@ export const mockPosts: MockPost[] = [
             commentCount: 1,
             isBest: false,
             isLiked: false,
+            isDisliked: false,
             createdAt: '2024-01-15T10:15:00Z',
             likes: 3,
             replies: [
               {
-                id: 'c6r1r1',
-                postId: 'help1',
-                parentId: 'c6r1',
-                level: 3,
-                authorId: '4',
+                id: 2012,
+                postId: 3001,
+                parentCommentId: 2011,
+                replyToId: 2011,
+                replyToName: '小红',
+                authorId: 4,
                 authorName: '李四',
                 authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi',
                 content: '好的，已添加！',
@@ -418,6 +424,7 @@ export const mockPosts: MockPost[] = [
                 commentCount: 0,
                 isBest: false,
                 isLiked: false,
+                isDisliked: false,
                 createdAt: '2024-01-15T10:30:00Z',
                 likes: 1,
                 replies: [],
@@ -427,15 +434,15 @@ export const mockPosts: MockPost[] = [
         ],
       },
     ],
-    bestReplyId: 'c6',
+    bestReplyId: 2010,
     createdAt: '2024-01-15T09:00:00Z',
   },
   {
-    id: 'recruit1',
-    circleId: '4',
-    sectionId: 'p9',
+    id: 4001,
+    circleId: 4,
+    sectionId: 9,
     type: 'recruit',
-    authorId: '5',
+    authorId: 5,
     authorName: '王五',
     authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=wangwu',
     content: '招募Python数据分析学习小组，要求：每周提交学习笔记，每月至少一次线上讨论。有兴趣的小伙伴快来加入吧！',
@@ -453,11 +460,12 @@ export const mockPosts: MockPost[] = [
     hugs: 0,
     comments: [
       {
-        id: 'c7',
-        postId: 'recruit1',
-        parentId: undefined,
-        level: 1,
-        authorId: '6',
+        id: 2013,
+        postId: 4001,
+        parentCommentId: undefined,
+        replyToId: undefined,
+        replyToName: undefined,
+        authorId: 6,
         authorName: '赵六',
         authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhaoliu',
         content: '我对Python数据分析很感兴趣，怎么加入？',
@@ -466,15 +474,17 @@ export const mockPosts: MockPost[] = [
         commentCount: 1,
         isBest: false,
         isLiked: false,
+        isDisliked: false,
         createdAt: '2024-01-14T16:30:00Z',
         likes: 5,
         replies: [
           {
-            id: 'c7r1',
-            postId: 'recruit1',
-            parentId: 'c7',
-            level: 2,
-            authorId: '5',
+            id: 2014,
+            postId: 4001,
+            parentCommentId: 2013,
+            replyToId: 2013,
+            replyToName: '赵六',
+            authorId: 5,
             authorName: '王五',
             authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=wangwu',
             content: '私信我你的邮箱，我拉你进群',
@@ -483,6 +493,7 @@ export const mockPosts: MockPost[] = [
             commentCount: 0,
             isBest: false,
             isLiked: false,
+            isDisliked: false,
             createdAt: '2024-01-14T17:00:00Z',
             likes: 2,
             replies: [],
@@ -490,84 +501,27 @@ export const mockPosts: MockPost[] = [
         ],
       },
     ],
-    applications: [
-      {
-        id: 'app2',
-        postId: 'recruit1',
-        applicantId: '2',
-        applicantName: '小红',
-        applicantAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
-        applicantTag: 'Python学习者',
-        applicantBio: '对数据分析感兴趣，想系统学习Python',
-        message: '我对Python数据分析很感兴趣，希望能加入学习小组',
-        status: 'pending',
-        createdAt: '2024-01-15T14:00:00Z',
-      },
-      {
-        id: 'app3',
-        postId: 'recruit1',
-        applicantId: '3',
-        applicantName: '张三',
-        applicantAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
-        applicantTag: '数据分析师',
-        applicantBio: '有Excel基础，想学习Python自动化',
-        message: '我有数据分析基础，希望加入小组一起学习进步',
-        status: 'pending',
-        createdAt: '2024-01-16T10:00:00Z',
-      },
-    ],
     createdAt: '2024-01-14T16:00:00Z',
   },
 ];
 
-export const mockApplications: MockApplication[] = [
-  {
-    id: 'app1',
-    postId: 'help1',
-    applicantId: '4',
-    applicantName: '李四',
-    applicantAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi',
-    applicantTag: '备考学员',
-    applicantBio: '正在备考公务员',
-    message: '我也想考公务员，可以一起学习互相监督吗？',
-    status: 'pending',
-    createdAt: '2024-01-15T10:30:00Z',
-  },
-  {
-    id: 'app2',
-    postId: 'recruit1',
-    applicantId: '2',
-    applicantName: '小红',
-    applicantAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
-    applicantTag: 'Python学习者',
-    applicantBio: '对数据分析感兴趣',
-    message: '我对Python数据分析很感兴趣，希望能加入学习小组',
-    status: 'pending',
-    createdAt: '2024-01-15T14:00:00Z',
-  },
-];
-
-export function getPostById(id: string): MockPost | undefined {
+export function getPostById(id: number): MockPost | undefined {
   return mockPosts.find(p => p.id === id);
 }
 
-export function getPostsByCircleId(circleId: string, sectionId?: string): MockPost[] {
+export function getPostsByCircleId(circleId: number, sectionId?: number): MockPost[] {
   let posts = mockPosts.filter(p => p.circleId === circleId);
-  if (sectionId) {
+  if (sectionId !== undefined) {
     posts = posts.filter(p => p.sectionId === sectionId);
   }
   return JSON.parse(JSON.stringify(posts));
 }
 
-export function getPostsByType(type: Post['type']): MockPost[] {
+export function getPostsByType(type: PostVO['type']): MockPost[] {
   return JSON.parse(JSON.stringify(mockPosts.filter(p => p.type === type)));
 }
 
-export function getPostComments(postId: string): MockComment[] {
+export function getPostComments(postId: number): MockComment[] {
   const post = getPostById(postId);
   return post?.comments || [];
-}
-
-export function getPostApplications(postId: string): MockApplication[] {
-  return mockApplications.filter(a => a.postId === postId);
 }

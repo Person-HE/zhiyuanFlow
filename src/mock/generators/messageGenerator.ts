@@ -1,11 +1,6 @@
-import type { PrivateMessage } from '../../types/message';
+import type { PrivateMessageVO } from '../../types/message';
 import type { MessageGeneratorOptions } from '../../types/mock';
 import { mockUsers } from '../data/users';
-
-// ============================================
-// 消息生成器
-// 用于生成指定数量的测试私信数据
-// ============================================
 
 const messageContents = [
   '你好，请问有空吗？想请教一些问题。',
@@ -31,7 +26,7 @@ function generateRandomDate(daysAgo: number = 7): string {
 }
 
 export class MessageGenerator {
-  static generate(options: MessageGeneratorOptions = {}): PrivateMessage[] {
+  static generate(options: MessageGeneratorOptions = {}): PrivateMessageVO[] {
     const {
       count = 10,
       senderId = '1',
@@ -39,17 +34,20 @@ export class MessageGenerator {
       read = false,
     } = options;
 
-    const messages: PrivateMessage[] = [];
-    let idCounter = 1000;
+    const messages: PrivateMessageVO[] = [];
+    let idCounter = 10000;
+
+    const senderIdNum = typeof senderId === 'string' ? parseInt(senderId) : senderId;
+    const receiverIdNum = typeof receiverId === 'string' ? parseInt(receiverId) : receiverId;
 
     for (let i = 0; i < count; i++) {
       const isSender = i % 2 === 0;
       const content = messageContents[i % messageContents.length];
 
       messages.push({
-        id: `generated_msg_${idCounter++}`,
-        senderId: isSender ? senderId : receiverId,
-        receiverId: isSender ? receiverId : senderId,
+        id: idCounter++,
+        senderId: isSender ? senderIdNum : receiverIdNum,
+        receiverId: isSender ? receiverIdNum : senderIdNum,
         content: `${content} [自动生成 #${i + 1}]`,
         type: 'text',
         createdAt: generateRandomDate(),
@@ -62,7 +60,7 @@ export class MessageGenerator {
     );
   }
 
-  static generateSingle(options: Omit<MessageGeneratorOptions, 'count'> = {}): PrivateMessage {
+  static generateSingle(options: Omit<MessageGeneratorOptions, 'count'> = {}): PrivateMessageVO {
     return this.generate({ ...options, count: 1 })[0];
   }
 
@@ -70,10 +68,12 @@ export class MessageGenerator {
     userId1: string = '1',
     userId2: string = '2',
     messageCount: number = 10
-  ): PrivateMessage[] {
-    const user1 = mockUsers.find(u => u.id === userId1);
-    const user2 = mockUsers.find(u => u.id === userId2);
-    
+  ): PrivateMessageVO[] {
+    const uid1 = typeof userId1 === 'string' ? parseInt(userId1) : userId1;
+    const uid2 = typeof userId2 === 'string' ? parseInt(userId2) : userId2;
+    const user1 = mockUsers.find(u => u.id === uid1);
+    const user2 = mockUsers.find(u => u.id === uid2);
+
     if (!user1 || !user2) {
       return [];
     }

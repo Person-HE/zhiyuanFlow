@@ -1,35 +1,28 @@
-import type { User, CircleMember } from '../../types/user';
 import type { Circle } from '../../types/circle';
-import type { Post, Comment } from '../../types/post';
-import type { ChatMessage } from '../../types/chat';
-import type { PrivateMessage } from '../../types/message';
+import type { PostVO } from '../../types/post';
+import type { CommentVO } from '../../types/comment';
+import type { ChatMessageVO } from '../../types/chat';
+import type { PrivateMessageVO } from '../../types/message';
 import type { MockDataModules, NormalFlowData, EdgeCaseData } from '../../types/mock';
 import { mockUsers, mockAdmins } from '../data/users';
 import { mockCircles, mockCircleMembers } from '../data/circles';
-import { mockPosts, mockApplications } from '../data/posts';
+import { mockPosts } from '../data/posts';
 import { mockChatMessages } from '../data/chats';
 import { mockPrivateMessages, mockContacts } from '../data/messages';
 import { mockNotifications } from '../data/notifications';
 import { PostGenerator } from '../generators/postGenerator';
 
-// ============================================
-// 场景构建器
-// 用于快速构建特定测试场景
-// ============================================
-
 export class ScenarioBuilder {
-  // 构建正常用户旅程场景
   static buildNormalFlow(): NormalFlowData {
     return {
       users: mockUsers,
-      circles: mockCircles,
-      posts: mockPosts,
+      circles: mockCircles as Circle[],
+      posts: mockPosts as PostVO[],
       chatMessages: mockChatMessages,
-      privateMessages: mockPrivateMessages,
+      privateMessages: mockPrivateMessages as PrivateMessageVO[],
     };
   }
 
-  // 构建空数据场景
   static buildEmptyData(): EdgeCaseData {
     return {
       emptyPosts: [],
@@ -38,11 +31,10 @@ export class ScenarioBuilder {
     };
   }
 
-  // 构建边界情况场景
   static buildEdgeCases(): {
-    emptyData: { posts: Post[]; comments: Comment[] };
-    longContent: { posts: Post[] };
-    specialChars: { posts: Post[] };
+    emptyData: { posts: PostVO[]; comments: CommentVO[] };
+    longContent: { posts: PostVO[] };
+    specialChars: { posts: PostVO[] };
   } {
     const longContentPosts = PostGenerator.generate({
       count: 3,
@@ -68,7 +60,6 @@ export class ScenarioBuilder {
     };
   }
 
-  // 构建权限测试场景
   static buildPermissionTest(): {
     guest: MockDataModules;
     user: MockDataModules;
@@ -77,9 +68,9 @@ export class ScenarioBuilder {
   } {
     const guestData: MockDataModules = {
       users: mockUsers,
-      circles: mockCircles,
+      circles: mockCircles as Circle[],
       circleMembers: [],
-      posts: mockPosts,
+      posts: mockPosts as PostVO[],
       comments: [],
       applications: [],
       chatMessages: [],
@@ -90,43 +81,43 @@ export class ScenarioBuilder {
 
     const userData: MockDataModules = {
       users: mockUsers,
-      circles: mockCircles,
+      circles: mockCircles as Circle[],
       circleMembers: mockCircleMembers.filter(m => m.role === 'member'),
-      posts: mockPosts,
+      posts: mockPosts as PostVO[],
       comments: [],
       applications: [],
       chatMessages: mockChatMessages,
       contacts: mockContacts,
       privateMessages: mockPrivateMessages.filter(
-        msg => msg.senderId === '1' || msg.receiverId === '1'
+        msg => msg.senderId === 1 || msg.receiverId === 1
       ),
-      notifications: mockNotifications,
+      notifications: mockNotifications as any,
     };
 
     const adminData: MockDataModules = {
       users: [...mockUsers, ...mockAdmins],
-      circles: mockCircles,
+      circles: mockCircles as Circle[],
       circleMembers: mockCircleMembers.filter(m => m.role === 'admin' || m.role === 'owner'),
-      posts: mockPosts,
+      posts: mockPosts as PostVO[],
       comments: [],
-      applications: mockApplications,
+      applications: [],
       chatMessages: mockChatMessages,
       contacts: mockContacts,
       privateMessages: mockPrivateMessages,
-      notifications: mockNotifications,
+      notifications: mockNotifications as any,
     };
 
     const ownerData: MockDataModules = {
       users: [...mockUsers, ...mockAdmins],
-      circles: mockCircles,
+      circles: mockCircles as Circle[],
       circleMembers: mockCircleMembers.filter(m => m.role === 'owner'),
-      posts: mockPosts,
+      posts: mockPosts as PostVO[],
       comments: [],
-      applications: mockApplications,
+      applications: [],
       chatMessages: mockChatMessages,
       contacts: mockContacts,
       privateMessages: mockPrivateMessages,
-      notifications: mockNotifications,
+      notifications: mockNotifications as any,
     };
 
     return {
@@ -137,7 +128,6 @@ export class ScenarioBuilder {
     };
   }
 
-  // 构建加载状态场景
   static buildLoadingState(): {
     initial: MockDataModules;
     partial: MockDataModules;
@@ -158,9 +148,9 @@ export class ScenarioBuilder {
       },
       partial: {
         users: mockUsers.slice(0, 3),
-        circles: mockCircles.slice(0, 2),
+        circles: mockCircles.slice(0, 2) as Circle[],
         circleMembers: mockCircleMembers.slice(0, 5),
-        posts: mockPosts.slice(0, 3),
+        posts: mockPosts.slice(0, 3) as PostVO[],
         comments: [],
         applications: [],
         chatMessages: [],
@@ -170,15 +160,15 @@ export class ScenarioBuilder {
       },
       complete: {
         users: mockUsers,
-        circles: mockCircles,
+        circles: mockCircles as Circle[],
         circleMembers: mockCircleMembers,
-        posts: mockPosts,
+        posts: mockPosts as PostVO[],
         comments: [],
-        applications: mockApplications,
+        applications: [],
         chatMessages: mockChatMessages,
         contacts: mockContacts,
         privateMessages: mockPrivateMessages,
-        notifications: mockNotifications,
+        notifications: mockNotifications as any,
       },
     };
   }

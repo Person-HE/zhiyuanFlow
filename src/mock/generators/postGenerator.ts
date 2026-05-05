@@ -1,11 +1,7 @@
-import type { Post, Comment } from '../../types/post';
+import type { PostVO } from '../../types/post';
+import type { CommentVO } from '../../types/comment';
 import type { PostGeneratorOptions } from '../../types/mock';
 import { mockUsers } from '../data/users';
-
-// ============================================
-// 帖子生成器
-// 用于生成指定数量和类型的测试帖子数据
-// ============================================
 
 const normalContents = [
   '分享一个实用的设计技巧：使用对比度检查工具可以快速验证设计方案的可访问性。推荐使用axe-core或者WebAIM的对比度检查器。',
@@ -50,41 +46,8 @@ function generateRandomNumber(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function generateRandomComments(count: number): Comment[] {
-  const comments: Comment[] = [];
-  const commentContents = [
-    '说得很有道理！',
-    '感谢分享',
-    '学习了',
-    '支持一下',
-    '这个观点很新颖',
-  ];
-
-  for (let i = 0; i < count; i++) {
-    const randomUser = mockUsers[Math.floor(Math.random() * mockUsers.length)];
-    comments.push({
-        id: `gen_comment_${Date.now()}_${i}`,
-        postId: '',
-        parentId: undefined,
-        level: 1,
-        authorId: randomUser.id,
-        authorName: randomUser.username,
-        authorAvatar: randomUser.avatar,
-        content: commentContents[i % commentContents.length],
-        likeCount: 0,
-        dislikeCount: 0,
-        commentCount: 0,
-        isBest: false,
-        isLiked: false,
-        createdAt: generateRandomDate(7),
-      });
-  }
-
-  return comments;
-}
-
 export class PostGenerator {
-  static generate(options: PostGeneratorOptions = {}): Post[] {
+  static generate(options: PostGeneratorOptions = {}): PostVO[] {
     const {
       count = 10,
       type = 'normal',
@@ -94,8 +57,8 @@ export class PostGenerator {
       withLikes = false,
     } = options;
 
-    const posts: Post[] = [];
-    let idCounter = 1000;
+    const posts: PostVO[] = [];
+    let idCounter = 10000;
 
     const contents = {
       normal: normalContents,
@@ -106,20 +69,22 @@ export class PostGenerator {
 
     const selectedContents = contents[type] || contents.normal;
 
+    const authorIdNum = typeof authorId === 'string' ? parseInt(authorId) : authorId;
+
     for (let i = 0; i < count; i++) {
-      const author = mockUsers.find(u => u.id === authorId) || mockUsers[0];
+      const author = mockUsers.find(u => u.id === authorIdNum) || mockUsers[0];
       const content = selectedContents[i % selectedContents.length];
-      const sectionMap = {
-        normal: 'p1',
-        anonymous: 'p6',
-        help: 'p8',
-        recruit: 'p9',
+      const sectionMap: Record<string, number> = {
+        normal: 1,
+        anonymous: 6,
+        help: 8,
+        recruit: 9,
       };
 
-      const post: Post = {
-        id: `generated_post_${idCounter++}`,
-        circleId,
-        sectionId: sectionMap[type] || 'p1',
+      const post: PostVO = {
+        id: idCounter++,
+        circleId: typeof circleId === 'string' ? parseInt(circleId) : circleId,
+        sectionId: sectionMap[type] || 1,
         type,
         authorId: author.id,
         authorName: type === 'anonymous' ? '匿名用户' : author.username,
@@ -143,7 +108,7 @@ export class PostGenerator {
     return posts;
   }
 
-  static generateSingle(options: Omit<PostGeneratorOptions, 'count'> = {}): Post {
+  static generateSingle(options: Omit<PostGeneratorOptions, 'count'> = {}): PostVO {
     return this.generate({ ...options, count: 1 })[0];
   }
 }

@@ -4,37 +4,46 @@ import Header from '../../components/common/Header/Header';
 import { circleApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
-import type { Circle, CircleDetailVO, Section } from '../../types/circle';
+import type { Circle, SectionListVO } from '../../types/circle';
 import './CircleDetail.css';
 
 const CircleDetail: React.FC = () => {
   const { circleId } = useParams<{ circleId: string }>();
+  const circleIdNum = Number(circleId);
   const navigate = useNavigate();
   const location = useLocation();
   const { success, error } = useToast();
-  const [circle, setCircle] = useState<CircleDetailVO | null>(null);
+  const [circle, setCircle] = useState<Circle | null>(null);
   const [loading, setLoading] = useState(true);
   const [isJoining, setIsJoining] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isJoined, setIsJoined] = useState(false);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
-  const [activeSection, setActiveSection] = useState<{ type: 'posts' | 'chat'; id?: string }>({ type: 'posts' });
-  const [sections, setSections] = useState<{ postSections: Section[]; chatSections: Section[] }>({ postSections: [], chatSections: [] });
+  const [activeSection, setActiveSection] = useState<{ type: 'posts' | 'chat'; id?: number }>({ type: 'posts' });
+  const [sections, setSections] = useState<SectionListVO>({ postSections: [], chatSections: [] });
 
   useEffect(() => {
     const fetchCircle = async () => {
-      if (!circleId) return;
+      if (!circleIdNum) return;
       try {
         setLoading(true);
-        const data = await circleApi.getCircleById(circleId);
-        setCircle(data);
-        // 获取分区信息
+        const sectionsData = await circleApi.getSections(circleIdNum);
+        setSections(sectionsData);
+        let stats: { memberCount: number; postCount: number } = { memberCount: 0, postCount: 0 };
         try {
-          const sectionsData = await circleApi.getSections(circleId);
-          setSections(sectionsData);
-        } catch (sectionsErr) {
-          console.error('获取分区失败:', sectionsErr);
+          stats = await circleApi.getCircleStats(circleIdNum);
+        } catch (statsErr) {
+          console.error('获取统计失败:', statsErr);
         }
+        setCircle({
+          id: circleIdNum,
+          name: '',
+          type: 'normal',
+          tags: [],
+          memberCount: stats.memberCount,
+          postCount: stats.postCount,
+          createdAt: '',
+        });
       } catch (err) {
         console.error('获取圈子详情失败:', err);
       } finally {
@@ -43,31 +52,31 @@ const CircleDetail: React.FC = () => {
     };
 
     fetchCircle();
-  }, [circleId]);
+  }, [circleIdNum]);
 
   useEffect(() => {
     const path = location.pathname;
     if (path.includes('/chat')) {
-      const match = path.match(/\/chat\/([^/]+)/);
+      const match = path.match(/\/chat\/(\d+)/);
       setActiveSection({
         type: 'chat',
-        id: match ? match[1] : undefined
+        id: match ? Number(match[1]) : undefined
       });
     } else if (path.includes('/posts')) {
-      const match = path.match(/\/posts\/([^/]+)/);
+      const match = path.match(/\/posts\/(\d+)/);
       setActiveSection({
         type: 'posts',
-        id: match ? match[1] : undefined
+        id: match ? Number(match[1]) : undefined
       });
     }
   }, [location.pathname]);
 
   const handleJoin = async () => {
-    if (!circleId || isJoining || isJoined) return;
+    if (!circleIdNum || isJoining || isJoined) return;
 
     try {
       setIsJoining(true);
-      await circleApi.joinCircle(circleId);
+      await circleApi.joinCircle(circleIdNum);
       setIsJoined(true);
       success('加入圈子成功');
     } catch (err) {
@@ -79,11 +88,11 @@ const CircleDetail: React.FC = () => {
   };
 
   const handleLeave = async () => {
-    if (!circleId || isLeaving) return;
+    if (!circleIdNum || isLeaving) return;
 
     try {
       setIsLeaving(true);
-      await circleApi.leaveCircle(circleId);
+      await circleApi.leaveCircle(circleIdNum);
       setIsJoined(false);
       setShowLeaveDialog(false);
       success('已退出圈子');
@@ -155,11 +164,11 @@ const CircleDetail: React.FC = () => {
   const chatSubSections = sections.chatSections || [];
   const postSubSections = sections.postSections || [];
 
-  const isSubSectionActive = (sectionId: string, type: 'posts' | 'chat') => {
+  const isSubSectionActive = (sectionId: number, type: 'posts' | 'chat') => {
     return activeSection.type === type && activeSection.id === sectionId;
   };
 
-  const handleSubSectionClick = (type: 'posts' | 'chat', sectionId: string, basePath: string) => {
+  const handleSubSectionClick = (type: 'posts' | 'chat', sectionId: number, basePath: string) => {
     setActiveSection({ type, id: sectionId });
     navigate(`${basePath}/${sectionId}`);
   };
@@ -253,7 +262,7 @@ const CircleDetail: React.FC = () => {
                   </button>
                   {item.isParent && item.key === 'chat' && isChatActive && chatSubSections.length > 0 && (
                     <div className="chat-sub-nav">
-                      {chatSubSections.map((sub: { id: string; name: string; type: string }) => {
+                      {chatSubSections.map((sub) => {
                         const chatTypeMap: Record<string, string> = {
                           public: '公开',
                           temp: '临时',
@@ -277,7 +286,7 @@ const CircleDetail: React.FC = () => {
                   )}
                   {item.isParent && item.key === 'posts' && isPostsActive && postSubSections.length > 0 && (
                     <div className="chat-sub-nav">
-                      {postSubSections.map((sub: { id: string; name: string; type: string }) => {
+                      {postSubSections.map((sub) => {
                         const postTypeMap: Record<string, string> = {
                           normal: '普通帖',
                           help: '求助帖',

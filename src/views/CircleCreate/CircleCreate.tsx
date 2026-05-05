@@ -108,19 +108,19 @@ const CircleCreate: React.FC = () => {
       };
 
       const newCircle = await circleApi.createCircle(circleData);
-      const createdSectionIds: string[] = [];
+      const createdSectionIds: number[] = [];
 
       try {
         for (const section of postSections) {
           if (section.name.trim()) {
-            const created = await adminApi.createPostSection(newCircle.id, section.name) as { id: string };
+            const created = await adminApi.createSection({ circleId: newCircle.id, name: section.name, type: 'post' });
             createdSectionIds.push(created.id);
           }
         }
 
         for (const section of chatSections) {
           if (section.name.trim()) {
-            const created = await adminApi.createChatSection(newCircle.id, section.name) as { id: string };
+            const created = await adminApi.createSection({ circleId: newCircle.id, name: section.name, type: 'chat' });
             createdSectionIds.push(created.id);
           }
         }

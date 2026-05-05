@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { userApi } from '../../../api';
-import type { UserBriefInfo, CircleMembership } from '../../../types/user';
+import type { UserBriefInfo } from '../../../types/user';
 import './UserHoverCard.css';
 
 interface UserHoverCardProps {
-  userId: string;
+  userId: number;
   children: React.ReactNode;
 }
 
@@ -42,28 +42,24 @@ const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
 
     const rect = triggerRef.current.getBoundingClientRect();
     const cardWidth = 200;
-    const cardHeight = 180;
+    const cardHeight = 160;
     const gap = 8;
 
     let top = rect.top + (rect.height / 2) - (cardHeight / 2);
     let left = rect.right + gap;
 
-    // 如果右侧空间不足，显示在左侧
     if (left + cardWidth > window.innerWidth - 10) {
       left = rect.left - cardWidth - gap;
     }
 
-    // 确保不超出左边界
     if (left < 10) {
       left = 10;
     }
 
-    // 确保不超出下边界
     if (top + cardHeight > window.innerHeight - 10) {
       top = window.innerHeight - cardHeight - 10;
     }
 
-    // 确保不超出上边界
     if (top < 10) {
       top = 10;
     }
@@ -148,26 +144,6 @@ const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
 
   if (!cardData) return <>{children}</>;
 
-  const displayMemberships = cardData.memberships.slice(0, 2);
-  const remainingCount = cardData.memberships.length > 2 ? cardData.memberships.length - 2 : 0;
-
-  const getRoleText = (role: string, circleType: string) => {
-    if (circleType === 'business') {
-      const roleMap: Record<string, string> = {
-        owner: '圈主',
-        vip: 'VIP学员',
-        member: '普通学员',
-      };
-      return roleMap[role] || '普通学员';
-    }
-    const roleMap: Record<string, string> = {
-      owner: '圈主',
-      admin: '管理员',
-      member: '普通成员',
-    };
-    return roleMap[role] || '普通成员';
-  };
-
   const cardContent = (
     <div
       className="user-hover-card-container"
@@ -191,24 +167,6 @@ const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
 
         <div className="hover-bio-section">
           <p className="hover-bio-text">{cardData.bio || '这个人很懒，还没有写简介~'}</p>
-        </div>
-
-        <div className="hover-circles-section">
-          <span className="section-label">加入的圈子</span>
-          <div className="hover-memberships-list">
-            {displayMemberships.map((membership, index) => (
-              <div key={index} className="membership-item">
-                <div className="membership-info">
-                  <span className="membership-circle-name">{membership.circleName}</span>
-                  <span className="membership-role">{getRoleText(membership.role, membership.circleType)}</span>
-                </div>
-                <span className="membership-contribution">贡献度: {membership.contribution}</span>
-              </div>
-            ))}
-            {remainingCount > 0 && (
-              <span className="more-circles">+{remainingCount} 更多</span>
-            )}
-          </div>
         </div>
 
         <div className="hover-actions">

@@ -15,10 +15,10 @@ const AnnouncementManagement: React.FC = () => {
   const { success, error } = useToast();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({
+  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: number | null }>({
     isOpen: false,
     id: null,
   });
@@ -49,7 +49,7 @@ const AnnouncementManagement: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      const announcement = await adminApi.createAnnouncement(circle.id, {
+      const announcement = await adminApi.createAnnouncement({
         circleId: circle.id,
         title: newAnnouncement.title,
         content: newAnnouncement.content,
@@ -80,9 +80,9 @@ const AnnouncementManagement: React.FC = () => {
     }
   };
 
-  const handleTogglePin = async (announcementId: string, currentPinStatus: boolean) => {
+  const handleTogglePin = async (announcementId: number, currentPinStatus: boolean) => {
     try {
-      await adminApi.updateAnnouncement(announcementId, { isPinned: !currentPinStatus });
+      await adminApi.togglePinAnnouncement(announcementId);
       setAnnouncements(prev =>
         prev.map(a =>
           a.id === announcementId ? { ...a, isPinned: !currentPinStatus } : a
@@ -90,8 +90,8 @@ const AnnouncementManagement: React.FC = () => {
       );
       success(currentPinStatus ? '已取消置顶' : '已设置为置顶');
     } catch (err) {
-      console.error('更新公告失败:', err);
-      error('更新公告失败，请重试');
+      console.error('切换置顶失败:', err);
+      error('操作失败，请重试');
     }
   };
 

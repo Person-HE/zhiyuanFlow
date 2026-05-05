@@ -9,7 +9,7 @@ type DataEventType =
   | 'post:created'
   | 'post:updated'
   | 'post:deleted'
-  | 'post:liked'
+  | 'post:interacted'
   | 'post:commented'
   | 'message:received'
   | 'message:read'

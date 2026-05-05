@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
 import { circleApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
-import type { Circle, CircleListVO } from '../../types/circle';
+import type { CircleListVO } from '../../types/circle';
 import './CircleSquare.css';
 
 const CircleSquare: React.FC = () => {
@@ -15,14 +15,14 @@ const CircleSquare: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [sortLoading, setSortLoading] = useState(false);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [isJoining, setIsJoining] = useState<string | null>(null);
+  const [isJoining, setIsJoining] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchCircles = async () => {
       try {
         setLoading(true);
         const result = await circleApi.getCircles(selectedType ? { type: selectedType } : undefined);
-        setCircles(result.list);
+        setCircles(result.data.list);
       } catch (err) {
         console.error('获取圈子列表失败:', err);
       } finally {
@@ -81,7 +81,7 @@ const CircleSquare: React.FC = () => {
     }, 300);
   };
 
-  const handleJoinCircle = async (e: React.MouseEvent, circleId: string) => {
+  const handleJoinCircle = async (e: React.MouseEvent, circleId: number) => {
     e.preventDefault();
     e.stopPropagation();
 
@@ -91,7 +91,7 @@ const CircleSquare: React.FC = () => {
       setIsJoining(circleId);
       await circleApi.joinCircle(circleId);
       const result = await circleApi.getCircles(selectedType ? { type: selectedType } : undefined);
-      setCircles(result.list);
+      setCircles(result.data.list);
       success('加入圈子成功');
     } catch (err) {
       console.error('加入圈子失败:', err);

@@ -28,12 +28,8 @@ export const adminApi = {
     return request.post(`/client/announcement/${announcementId}/pin`);
   },
 
-  createPostSection: async (circleId: number, name: string): Promise<SectionVO> => {
-    return request.post('/client/section', { circleId, name, type: 'post' } as SectionCreateDTO);
-  },
-
-  createChatSection: async (circleId: number, name: string): Promise<SectionVO> => {
-    return request.post('/client/section', { circleId, name, type: 'chat' } as SectionCreateDTO);
+  createSection: async (data: SectionCreateDTO): Promise<SectionVO> => {
+    return request.post('/client/section', data);
   },
 
   deleteSection: async (sectionId: number): Promise<void> => {

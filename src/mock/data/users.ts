@@ -1,13 +1,8 @@
 import type { User } from '../../types/user';
 
-// ============================================
-// 用户数据模块
-// 包含：普通用户、管理员、匿名用户、测试用户
-// ============================================
-
 export const mockUsers: User[] = [
   {
-    id: '1',
+    id: 1,
     username: '小明',
     email: 'xiaoming@example.com',
     status: 'normal',
@@ -17,7 +12,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-01T00:00:00Z',
   },
   {
-    id: '2',
+    id: 2,
     username: '小红',
     email: 'xiaohong@example.com',
     status: 'normal',
@@ -27,7 +22,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-02T00:00:00Z',
   },
   {
-    id: '3',
+    id: 3,
     username: '张三',
     email: 'zhangsan@example.com',
     status: 'normal',
@@ -37,7 +32,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-03T00:00:00Z',
   },
   {
-    id: '4',
+    id: 4,
     username: '李四',
     email: 'lisi@example.com',
     status: 'normal',
@@ -47,7 +42,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-04T00:00:00Z',
   },
   {
-    id: '5',
+    id: 5,
     username: '王五',
     email: 'wangwu@example.com',
     status: 'normal',
@@ -57,7 +52,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-05T00:00:00Z',
   },
   {
-    id: '6',
+    id: 6,
     username: '赵六',
     email: 'zhaoliu@example.com',
     status: 'normal',
@@ -67,7 +62,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-06T00:00:00Z',
   },
   {
-    id: '7',
+    id: 7,
     username: '钱七',
     email: 'qianqi@example.com',
     status: 'normal',
@@ -77,7 +72,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-07T00:00:00Z',
   },
   {
-    id: '8',
+    id: 8,
     username: '孙八',
     email: 'sunba@example.com',
     status: 'normal',
@@ -87,7 +82,7 @@ export const mockUsers: User[] = [
     createdAt: '2024-01-08T00:00:00Z',
   },
   {
-    id: '9',
+    id: 9,
     username: '测试用户',
     email: 'testuser@example.com',
     status: 'normal',
@@ -98,10 +93,9 @@ export const mockUsers: User[] = [
   },
 ];
 
-// 管理员用户
 export const mockAdmins: User[] = [
   {
-    id: 'admin1',
+    id: 100,
     username: '管理员小王',
     email: 'admin@example.com',
     status: 'normal',
@@ -112,36 +106,31 @@ export const mockAdmins: User[] = [
   },
 ];
 
-// 当前登录用户（用于测试）
 export const mockCurrentUser = mockUsers[0];
 
-// 用户关系数据
 export interface UserRelation {
-  userId: string;
-  followers: string[];
-  following: string[];
-  friends: string[];
+  userId: number;
+  followers: number[];
+  following: number[];
+  friends: number[];
 }
 
 export const mockUserRelations: UserRelation[] = [
-  { userId: '1', followers: ['2', '3', '4'], following: ['2', '5'], friends: ['2'] },
-  { userId: '2', followers: ['1', '5'], following: ['1', '3'], friends: ['1'] },
-  { userId: '3', followers: ['1', '2'], following: ['4', '6'], friends: [] },
-  { userId: '4', followers: ['3'], following: ['3', '5'], friends: [] },
-  { userId: '5', followers: ['1', '4'], following: ['1'], friends: [] },
+  { userId: 1, followers: [2, 3, 4], following: [2, 5], friends: [2] },
+  { userId: 2, followers: [1, 5], following: [1, 3], friends: [1] },
+  { userId: 3, followers: [1, 2], following: [4, 6], friends: [] },
+  { userId: 4, followers: [3], following: [3, 5], friends: [] },
+  { userId: 5, followers: [1, 4], following: [1], friends: [] },
 ];
 
-// 根据ID获取用户
-export function getUserById(id: string): User | undefined {
+export function getUserById(id: number): User | undefined {
   return mockUsers.find(u => u.id === id);
 }
 
-// 根据用户名获取用户
 export function getUserByUsername(username: string): User | undefined {
   return mockUsers.find(u => u.username === username);
 }
 
-// 获取用户的关系数据
-export function getUserRelations(userId: string): UserRelation | undefined {
+export function getUserRelations(userId: number): UserRelation | undefined {
   return mockUserRelations.find(r => r.userId === userId);
 }

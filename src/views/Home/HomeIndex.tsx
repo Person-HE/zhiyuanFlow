@@ -3,13 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
 import { postApi } from '../../api';
 import UserHoverCard from '../../components/common/UserHoverCard/UserHoverCard';
-import type { Post } from '../../types/post';
+import type { PostVO } from '../../types/post';
 import './Home.css';
 
 const HomeIndex: React.FC = () => {
   const navigate = useNavigate();
-  const [hotPosts, setHotPosts] = useState<Post[]>([]);
-  const [realtimePosts, setRealtimePosts] = useState<Post[]>([]);
+  const [hotPosts, setHotPosts] = useState<PostVO[]>([]);
+  const [realtimePosts, setRealtimePosts] = useState<PostVO[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -22,11 +22,8 @@ const HomeIndex: React.FC = () => {
         postApi.getHotPosts(),
         postApi.getRealtimePosts(),
       ]);
-      // PaginatedResponse 结构是 { list, pagination }，没有 .data 属性
-      const hotData = hotRes?.list || [];
-      const realtimeData = realtimeRes?.list || [];
-      setHotPosts(Array.isArray(hotData) ? hotData : []);
-      setRealtimePosts(Array.isArray(realtimeData) ? realtimeData : []);
+      setHotPosts(Array.isArray(hotRes) ? hotRes : []);
+      setRealtimePosts(Array.isArray(realtimeRes) ? realtimeRes : []);        
     } catch (error) {
       console.error('获取数据失败:', error);
       setHotPosts([]);
@@ -119,13 +116,13 @@ const HomeIndex: React.FC = () => {
                 >
                   <div className="post-preview">
                     <div className="preview-avatar">
-                      <UserHoverCard userId={currentPost.authorId || ''}>
+                      <UserHoverCard userId={currentPost.authorId}>       
                         <img src={currentPost.authorAvatar} alt={currentPost.authorName} />
                       </UserHoverCard>
                     </div>
                     <div className="preview-info">
                       <div className="preview-user">
-                        <UserHoverCard userId={currentPost.authorId || ''}>
+                        <UserHoverCard userId={currentPost.authorId}>     
                           <span className="preview-username">{currentPost.authorName}</span>
                         </UserHoverCard>
                       </div>

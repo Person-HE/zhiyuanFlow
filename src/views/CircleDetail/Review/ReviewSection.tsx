@@ -3,9 +3,10 @@ import { useOutletContext, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
 import { useToast } from '../../../components/common/Toast/Toast';
 import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
-import { postApi } from '../../../api';
+import { postApi, commentApi } from '../../../api';
 import type { Circle } from '../../../types/circle';
-import type { Post, Comment } from '../../../types/post';
+import type { Post } from '../../../types/post';
+import type { CommentVO } from '../../../types/comment';
 import './Review.css';
 
 interface OutletContext {
@@ -20,9 +21,9 @@ const ReviewSection: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [helpPosts, setHelpPosts] = useState<Post[]>([]);
   const [recruitPosts, setRecruitPosts] = useState<Post[]>([]);
-  const [repliesMap, setRepliesMap] = useState<Map<string, Comment[]>>(new Map());
+  const [repliesMap, setRepliesMap] = useState<Map<number, CommentVO[]>>(new Map());
   const [activeTab, setActiveTab] = useState<'help' | 'recruit'>('help');
-  const [settingBestReply, setSettingBestReply] = useState<string | null>(null);
+  const [settingBestReply, setSettingBestReply] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -30,23 +31,20 @@ const ReviewSection: React.FC = () => {
 
       setLoading(true);
       try {
-        // 获取当前用户在当前圈子的求助帖子
         const helpRes = await postApi.getPosts({
           circleId: circle.id,
           type: 'help',
           page: 1,
-          pageSize: 100,
+          size: 100,
         });
-        // 过滤出当前用户发布的求助帖
-        const userHelpPosts = helpRes.list.filter(p => p.authorId === user.id);
+        const userHelpPosts = helpRes.data.list.filter(p => p.authorId === user.id);
         setHelpPosts(userHelpPosts);
 
-        // 获取每个求助帖的回复列表
-        const repliesData = new Map<string, Comment[]>();
+        const repliesData = new Map<number, CommentVO[]>();
         for (const post of userHelpPosts) {
           try {
-            const commentsRes = await postApi.getComments(post.id, { page: 1, pageSize: 100 });
-            repliesData.set(post.id, commentsRes.list);
+            const commentsRes = await commentApi.getComments(post.id, { page: 1, size: 100 });
+            repliesData.set(post.id, commentsRes.data.list);
           } catch (err) {
             console.error(`获取帖子 ${post.id} 的回复失败:`, err);
             repliesData.set(post.id, []);
@@ -54,15 +52,13 @@ const ReviewSection: React.FC = () => {
         }
         setRepliesMap(repliesData);
 
-        // 获取当前用户在当前圈子的招募帖子
         const recruitRes = await postApi.getPosts({
           circleId: circle.id,
           type: 'recruit',
           page: 1,
-          pageSize: 100,
+          size: 100,
         });
-        // 过滤出当前用户发布的招募帖
-        const userRecruitPosts = recruitRes.list.filter(p => p.authorId === user.id);
+        const userRecruitPosts = recruitRes.data.list.filter(p => p.authorId === user.id);
         setRecruitPosts(userRecruitPosts);
       } catch (err) {
         console.error('获取帖子数据失败:', err);
@@ -75,16 +71,14 @@ const ReviewSection: React.FC = () => {
     fetchData();
   }, [circle.id, user?.id]);
 
-  const handleSetBestReply = async (postId: string, commentId: string) => {
+  const handleSetBestReply = async (postId: number, commentId: number) => {
     if (settingBestReply) return;
 
     try {
       setSettingBestReply(commentId);
 
-      // 调用真实API设置最佳回复
       await postApi.setBestReply(postId, { commentId });
 
-      // 更新本地状态：将对应评论标记为最佳回复
       setRepliesMap(prev => {
         const newMap = new Map(prev);
         const replies = newMap.get(postId) || [];
@@ -106,7 +100,7 @@ const ReviewSection: React.FC = () => {
     }
   };
 
-  const handleSendMessage = (userId: string) => {
+  const handleSendMessage = (userId: number) => {
     navigate(`/messages?userId=${userId}`);
   };
 

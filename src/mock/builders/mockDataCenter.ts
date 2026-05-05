@@ -1,23 +1,18 @@
 import type { User } from '../../types/user';
 import type { Circle, CircleMemberWithCircleId } from '../../types/circle';
-import type { Post, Comment, Application } from '../../types/post';
-import type { ChatMessage, ChatRoom } from '../../types/chat';
-import type { Contact, PrivateMessage } from '../../types/message';
+import type { PostVO } from '../../types/post';
+import type { ChatMessageVO } from '../../types/chat';
+import type { MessageContactVO, PrivateMessageVO } from '../../types/message';
 import type { MockDataModules } from '../../types/mock';
 import type { MockNotification } from '../data/notifications';
-import type { MockPost, MockComment, MockApplication } from '../data/posts';
+import type { MockPost, MockComment } from '../data/posts';
 import type { MockCircle } from '../data/circles';
 import { mockUsers, mockAdmins, mockCurrentUser, mockUserRelations, getUserById, getUserByUsername, getUserRelations } from '../data/users';
 import { mockCircles, mockCircleMembers, getCircleById, getCirclesByType, getCircleMembers, getUserCircles } from '../data/circles';
-import { mockPosts, mockApplications, getPostById, getPostsByCircleId, getPostsByType, getPostComments, getPostApplications } from '../data/posts';
+import { mockPosts, getPostById, getPostsByCircleId, getPostsByType, getPostComments } from '../data/posts';
 import { mockChatMessages, mockChatRooms, getRoomMessages, getChatRoomById, getCircleChatRooms } from '../data/chats';
 import { mockContacts, mockPrivateMessages, getPrivateMessages, getContactUnreadCount } from '../data/messages';
 import { mockNotifications, getAllNotifications, getUnreadCount } from '../data/notifications';
-
-// ============================================
-// Mock数据中心
-// 提供统一的数据访问接口
-// ============================================
 
 class MockDataCenter {
   private static instance: MockDataCenter;
@@ -43,15 +38,14 @@ class MockDataCenter {
     console.log('[MockDataCenter] Reset');
   }
 
-  // 获取所有数据模块
   getAllData(): MockDataModules {
     return {
       users: mockUsers,
-      circles: mockCircles,
+      circles: mockCircles as Circle[],
       circleMembers: mockCircleMembers,
-      posts: mockPosts,
+      posts: mockPosts as PostVO[],
       comments: [],
-      applications: mockApplications,
+      applications: [],
       chatMessages: mockChatMessages,
       contacts: mockContacts,
       privateMessages: mockPrivateMessages,
@@ -59,12 +53,11 @@ class MockDataCenter {
     };
   }
 
-  // 用户相关
   getUsers(): User[] {
     return mockUsers;
   }
 
-  getUserById(id: string): User | undefined {
+  getUserById(id: number): User | undefined {
     return getUserById(id);
   }
 
@@ -80,12 +73,11 @@ class MockDataCenter {
     return mockAdmins;
   }
 
-  // 圈子相关
   getCircles(): MockCircle[] {
     return mockCircles;
   }
 
-  getCircleById(id: string): MockCircle | undefined {
+  getCircleById(id: number): MockCircle | undefined {
     return getCircleById(id);
   }
 
@@ -93,70 +85,62 @@ class MockDataCenter {
     return getCirclesByType(type);
   }
 
-  getCircleMembers(circleId: string): CircleMemberWithCircleId[] {
+  getCircleMembers(circleId: number): CircleMemberWithCircleId[] {
     return getCircleMembers(circleId);
   }
 
-  getUserCircles(userId: string): CircleMemberWithCircleId[] {
+  getUserCircles(userId: number): CircleMemberWithCircleId[] {
     return getUserCircles(userId) as CircleMemberWithCircleId[];
   }
 
-  // 帖子相关
   getPosts(): MockPost[] {
     return mockPosts;
   }
 
-  getPostById(id: string): MockPost | undefined {
+  getPostById(id: number): MockPost | undefined {
     return getPostById(id);
   }
 
-  getPostsByCircleId(circleId: string, sectionId?: string): MockPost[] {
+  getPostsByCircleId(circleId: number, sectionId?: number): MockPost[] {
     return getPostsByCircleId(circleId, sectionId);
   }
 
-  getPostsByType(type: Post['type']): MockPost[] {
+  getPostsByType(type: PostVO['type']): MockPost[] {
     return getPostsByType(type);
   }
 
-  getPostComments(postId: string): MockComment[] {
+  getPostComments(postId: number): MockComment[] {
     return getPostComments(postId);
   }
 
-  getPostApplications(postId: string): MockApplication[] {
-    return getPostApplications(postId);
-  }
-
-  // 聊天相关
-  getChatRooms(): ChatRoom[] {
+  getChatRooms() {
     return mockChatRooms;
   }
 
-  getChatRoomById(roomId: string): ChatRoom | undefined {
+  getChatRoomById(roomId: number) {
     return getChatRoomById(roomId);
   }
 
-  getCircleChatRooms(circleId: string): ChatRoom[] {
+  getCircleChatRooms(circleId: number) {
     return getCircleChatRooms(circleId);
   }
 
-  getRoomMessages(roomId: string): ChatMessage[] {
+  getRoomMessages(roomId: number): ChatMessageVO[] {
     return getRoomMessages(roomId);
   }
 
-  // 私信相关
-  getContacts(): Contact[] {
+  getContacts(): MessageContactVO[] {
     return mockContacts;
   }
 
-  getPrivateMessages(userId: string, contactId: string): PrivateMessage[] {
+  getPrivateMessages(userId: number, contactId: number): PrivateMessageVO[] {
     return getPrivateMessages(userId, contactId);
   }
 
-  getContactUnreadCount(contactId: string): number {
+  getContactUnreadCount(contactId: number): number {
     return getContactUnreadCount(contactId);
   }
 
-  // 通知相关
   getNotifications(): MockNotification[] {
     return getAllNotifications();
   }

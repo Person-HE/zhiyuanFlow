@@ -18,7 +18,7 @@ const Login: React.FC = () => {
     setError('');
     try {
       const response = await authApi.login({ email, password });
-      login(response.user, response.token);
+      login(response.user, response.token, response.refreshToken);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || '登录失败，请检查邮箱和密码');

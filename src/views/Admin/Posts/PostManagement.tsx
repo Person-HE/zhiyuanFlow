@@ -21,7 +21,7 @@ const PostManagement: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; postId: string | null }>({
+  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; postId: number | null }>({
     isOpen: false,
     postId: null,
   });
@@ -33,7 +33,7 @@ const PostManagement: React.FC = () => {
         setLoading(true);
         setError(null);
         const result = await postApi.getPosts({ circleId: circle.id });
-        setPosts(result.list);
+        setPosts(result.data.list);
       } catch (err) {
         console.error('获取帖子失败:', err);
         setError('加载帖子失败，请稍后重试');
@@ -72,7 +72,7 @@ const PostManagement: React.FC = () => {
     }
   };
 
-  const handlePostClick = (postId: string) => {
+  const handlePostClick = (postId: number) => {
     navigate(`/circles/${circle.id}/posts`, { state: { postId } });
   };
 

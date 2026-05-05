@@ -1,40 +1,25 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import UserHoverCard from '../UserHoverCard/UserHoverCard';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
-import type { Comment } from '../../../types/post';
+import { commentApi } from '../../../api';
+import type { CommentVO, CommentCreateDTO } from '../../../types/comment';
+import type { PaginatedResponse } from '../../../types/api';
 import './CommentSection.css';
 
-// 本地定义的操作日志类型
-interface CommentOperationLog {
-  id: string;
-  postId: string;
-  commentId?: string;
-  userId: string;
-  action: 'create' | 'delete' | 'like';
-  targetUserId?: string;
-  createdAt: string;
-}
-
 interface CommentSectionProps {
-  postId: string;
-  comments: Comment[];
-  onAddComment: (content: string, parentId?: string) => Promise<void>;
-  onLikeComment?: (commentId: string) => Promise<void>;
-  onDeleteComment?: (commentId: string) => Promise<void>;
+  postId: number;
   isAnonymous?: boolean;
 }
 
 interface CommentItemProps {
-  comment: Comment;
-  postId: string;
+  comment: CommentVO;
+  postId: number;
   depth: number;
-  currentUserId: string;
-  postAuthorId: string;
+  currentUserId: number;
+  postAuthorId: number;
   isAnonymous?: boolean;
-  onAddComment: (content: string, parentId: string) => Promise<void>;
-  onLikeComment?: (commentId: string) => Promise<void>;
-  onDeleteComment?: (commentId: string) => Promise<void>;
+  onCommentCreated: () => void;
 }
 
 const MAX_DEPTH = 3;
@@ -46,9 +31,7 @@ const CommentItem: React.FC<CommentItemProps> = ({
   currentUserId,
   postAuthorId,
   isAnonymous,
-  onAddComment,
-  onLikeComment,
-  onDeleteComment,
+  onCommentCreated,
 }) => {
   const [showReplyInput, setShowReplyInput] = useState(false);
   const [replyContent, setReplyContent] = useState('');
@@ -56,6 +39,8 @@ const CommentItem: React.FC<CommentItemProps> = ({
   const [isLiking, setIsLiking] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [animatingAction, setAnimatingAction] = useState<string | null>(null);
+  const [localLikeCount, setLocalLikeCount] = useState(comment.likeCount);
+  const [localLiked, setLocalLiked] = useState(comment.isLiked);
 
   const triggerAnimation = (action: string) => {
     setAnimatingAction(action);
@@ -67,31 +52,42 @@ const CommentItem: React.FC<CommentItemProps> = ({
     setIsSubmitting(true);
     triggerAnimation('reply');
     try {
-      await onAddComment(replyContent, comment.id);
+      await commentApi.createComment({
+        postId,
+        content: replyContent,
+        parentCommentId: comment.id,
+      });
       setReplyContent('');
       setShowReplyInput(false);
+      onCommentCreated();
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleLike = async () => {
-    if (!onLikeComment || isLiking) return;
+    if (isLiking) return;
     setIsLiking(true);
     triggerAnimation('like');
     try {
-      await onLikeComment(comment.id);
+      setLocalLiked(!localLiked);
+      setLocalLikeCount((prev) => (localLiked ? prev - 1 : prev + 1));
+      await commentApi.likeComment(comment.id);
+    } catch {
+      setLocalLiked(localLiked);
+      setLocalLikeCount(comment.likeCount);
     } finally {
       setIsLiking(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!onDeleteComment || isDeleting) return;
+    if (isDeleting) return;
     setIsDeleting(true);
     triggerAnimation('delete');
     try {
-      await onDeleteComment(comment.id);
+      await commentApi.deleteComment(comment.id);
+      onCommentCreated();
     } finally {
       setIsDeleting(false);
     }
@@ -143,19 +139,17 @@ const CommentItem: React.FC<CommentItemProps> = ({
           </div>
           <div className="comment-content">{comment.content}</div>
           <div className="comment-actions">
-            {onLikeComment && (
-              <button
-                className={`comment-action-btn like-btn ${animatingAction === 'like' ? 'animating' : ''}`}
-                onClick={handleLike}
-                disabled={isLiking}
-              >
-                <span className="action-icon">
-                  <span className="heart-icon"></span>
-                </span>
-                <span className="action-text">赞</span>
-                {comment.likeCount > 0 && <span className="action-count">{comment.likeCount}</span>}
-              </button>
-            )}
+            <button
+              className={`comment-action-btn like-btn ${animatingAction === 'like' ? 'animating' : ''} ${localLiked ? 'active' : ''}`}
+              onClick={handleLike}
+              disabled={isLiking}
+            >
+              <span className="action-icon">
+                <span className="heart-icon"></span>
+              </span>
+              <span className="action-text">赞</span>
+              {localLikeCount > 0 && <span className="action-count">{localLikeCount}</span>}
+            </button>
             {canReply && (
               <button
                 className={`comment-action-btn reply-btn ${showReplyInput ? 'active' : ''} ${animatingAction === 'reply' ? 'animating' : ''}`}
@@ -170,7 +164,7 @@ const CommentItem: React.FC<CommentItemProps> = ({
                 <span className="action-text">回复</span>
               </button>
             )}
-            {canDelete && onDeleteComment && (
+            {canDelete && (
               <button
                 className={`comment-action-btn delete-btn ${animatingAction === 'delete' ? 'animating' : ''}`}
                 onClick={handleDelete}
@@ -218,9 +212,7 @@ const CommentItem: React.FC<CommentItemProps> = ({
               currentUserId={currentUserId}
               postAuthorId={postAuthorId}
               isAnonymous={isAnonymous}
-              onAddComment={onAddComment}
-              onLikeComment={onLikeComment}
-              onDeleteComment={onDeleteComment}
+              onCommentCreated={onCommentCreated}
             />
           ))}
         </div>
@@ -231,15 +223,14 @@ const CommentItem: React.FC<CommentItemProps> = ({
 
 const CommentSection: React.FC<CommentSectionProps> = ({
   postId,
-  comments,
-  onAddComment,
-  onLikeComment,
-  onDeleteComment,
   isAnonymous = false,
 }) => {
+  const [comments, setComments] = useState<CommentVO[]>([]);
+  const [loading, setLoading] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [operationLogs, setOperationLogs] = useState<CommentOperationLog[]>([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
 
   const {
     isOpen: deleteConfirmOpen,
@@ -252,20 +243,39 @@ const CommentSection: React.FC<CommentSectionProps> = ({
     handleCancel: handleDeleteCancel,
   } = useConfirmDialog();
 
-  const buildCommentTree = useCallback((comments: Comment[]): Comment[] => {
-    const commentMap = new Map<string, Comment>();
-    const rootComments: Comment[] = [];
+  const fetchComments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response: PaginatedResponse<CommentVO> = await commentApi.getComments(postId, { page, size: 10 });
+      if (response.code === 0 && response.data) {
+        setComments(response.data.list || []);
+        setPagination(response.data.pagination);
+      }
+    } catch (error) {
+      console.error('获取评论失败:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [postId, page]);
 
-    comments.forEach((comment) => {
+  useEffect(() => {
+    fetchComments();
+  }, [fetchComments]);
+
+  const buildCommentTree = useCallback((flatComments: CommentVO[]): CommentVO[] => {
+    const commentMap = new Map<number, CommentVO>();
+    const rootComments: CommentVO[] = [];
+
+    flatComments.forEach((comment) => {
       commentMap.set(comment.id, { ...comment, replies: [] });
     });
 
-    comments.forEach((comment) => {
+    flatComments.forEach((comment) => {
       const commentWithReplies = commentMap.get(comment.id)!;
-      if (comment.parentId === null || comment.parentId === undefined) {
+      if (comment.parentCommentId === null || comment.parentCommentId === undefined) {
         rootComments.push(commentWithReplies);
       } else {
-        const parent = commentMap.get(comment.parentId);
+        const parent = commentMap.get(comment.parentCommentId);
         if (parent) {
           parent.replies = parent.replies || [];
           parent.replies.push(commentWithReplies);
@@ -278,57 +288,15 @@ const CommentSection: React.FC<CommentSectionProps> = ({
     return rootComments;
   }, []);
 
-  const addOperationLog = (action: CommentOperationLog['action'], commentId?: string, targetUserId?: string) => {
-    const log: CommentOperationLog = {
-      id: `log-${Date.now()}`,
-      postId,
-      commentId,
-      userId: '1',
-      action,
-      targetUserId,
-      createdAt: new Date().toISOString(),
-    };
-    setOperationLogs((prev) => [log, ...prev]);
-  };
-
   const handleSubmitComment = async () => {
     if (!newComment.trim() || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await onAddComment(newComment);
+      await commentApi.createComment({ postId, content: newComment });
       setNewComment('');
-      addOperationLog('create');
+      fetchComments();
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleSubmitReply = async (content: string, parentId: string) => {
-    await onAddComment(content, parentId);
-    const parentComment = comments.find((c) => c.id === parentId);
-    if (parentComment) {
-      addOperationLog('create', parentId, parentComment.authorId);
-    }
-  };
-
-  const handleDeleteComment = async (commentId: string) => {
-    confirm({
-      title: '删除评论',
-      content: '确定要删除这条评论吗？此操作无法撤销。',
-      type: 'danger',
-      onConfirm: async () => {
-        if (onDeleteComment) {
-          addOperationLog('delete', commentId);
-          await onDeleteComment(commentId);
-        }
-      },
-    });
-  };
-
-  const handleLikeComment = async (commentId: string) => {
-    if (onLikeComment) {
-      addOperationLog('like', commentId);
-      await onLikeComment(commentId);
     }
   };
 
@@ -349,7 +317,7 @@ const CommentSection: React.FC<CommentSectionProps> = ({
       />
 
       <div className="comment-section-header">
-        <h4>评论 ({comments.length})</h4>
+        <h4>评论 ({pagination.total})</h4>
         {isAnonymous && <span className="anonymous-hint">匿名模式</span>}
       </div>
 
@@ -372,19 +340,19 @@ const CommentSection: React.FC<CommentSectionProps> = ({
       </div>
 
       <div className="comments-list">
-        {commentTree.length > 0 ? (
+        {loading ? (
+          <div className="no-comments"><p>加载中...</p></div>
+        ) : commentTree.length > 0 ? (
           commentTree.map((comment) => (
             <CommentItem
               key={comment.id}
               comment={comment}
               postId={postId}
               depth={0}
-              currentUserId="1"
-              postAuthorId={comments[0]?.authorId || ''}
+              currentUserId={1}
+              postAuthorId={comments[0]?.authorId || 0}
               isAnonymous={isAnonymous}
-              onAddComment={handleSubmitReply}
-              onLikeComment={onLikeComment}
-              onDeleteComment={handleDeleteComment}
+              onCommentCreated={fetchComments}
             />
           ))
         ) : (
