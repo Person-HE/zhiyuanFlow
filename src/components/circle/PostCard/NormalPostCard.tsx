@@ -12,8 +12,8 @@ interface Props {
 const NormalPostCard: React.FC<Props> = ({ post }) => {
   const [liked, setLiked] = useState(false);
   const [disliked, setDisliked] = useState(false);
-  const [likeCount, setLikeCount] = useState(post.likes);
-  const [dislikeCount, setDislikeCount] = useState(post.dislikes);
+  const [likeCount, setLikeCount] = useState(post.likeCount);
+  const [dislikeCount, setDislikeCount] = useState(post.dislikeCount);
 
   const handleLike = () => {
     if (liked) {
@@ -48,12 +48,12 @@ const NormalPostCard: React.FC<Props> = ({ post }) => {
       {post.isPinned && <div className="pinned-badge">置顶</div>}
 
       <div className="post-header">
-        <UserCard userId={post.authorId}>
-          <Avatar src={post.authorAvatar} alt={post.authorName} />
+        <UserCard userId={post.authorId || ''}>
+          <Avatar src={post.authorAvatar || ''} alt={post.authorName || '匿名用户'} />
         </UserCard>
         <div className="post-meta">
-          <UserCard userId={post.authorId}>
-            <span className="post-author">{post.authorName}</span>
+          <UserCard userId={post.authorId || ''}>
+            <span className="post-author">{post.authorName || '匿名用户'}</span>
           </UserCard>
           <span className="post-time">{format.relativeTime(post.createdAt)}</span>
         </div>
@@ -78,23 +78,9 @@ const NormalPostCard: React.FC<Props> = ({ post }) => {
           👎 {dislikeCount}
         </button>
         <button className="action-btn">
-          💬 {post.comments.length}
+          💬 {post.commentCount}
         </button>
       </div>
-
-      {post.comments.length > 0 && (
-        <div className="post-comments">
-          {post.comments.slice(0, 2).map((comment) => (
-            <div key={comment.id} className="comment-item">
-              <Avatar src={comment.authorAvatar} alt={comment.authorName} size="small" />
-              <div className="comment-content">
-                <span className="comment-author">{comment.authorName}</span>
-                <span className="comment-text">{comment.content}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

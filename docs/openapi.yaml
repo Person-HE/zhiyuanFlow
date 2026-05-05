@@ -1,0 +1,3070 @@
+openapi: 3.0.3
+info:
+  title: 知源 API
+  description: |
+    知源社区平台后端 API 文档。
+
+    ## 认证说明
+    除标注"无需认证"的接口外，所有接口均需在请求头中携带 JWT Token：
+    ```
+    Authorization: Bearer <token>
+    ```
+
+    ## 通用响应格式
+    所有接口统一返回以下结构：
+    ```json
+    {
+      "code": 200,
+      "message": "操作成功",
+      "data": {},
+      "timestamp": 1711084800000,
+      "requestId": "req-abc-001"
+    }
+    ```
+
+    ## 数据类型说明
+    - 所有 ID 字段在 JSON 中以 `string` 类型传输（后端 bigint，前端防精度丢失）
+    - 时间字段统一为 ISO 8601 格式：`2026-04-07T13:00:00Z`
+    - 枚举字段在 JSON 中以 `string` 类型传输，与前端 TypeScript 类型保持一致
+
+  version: 2.0.0
+  contact:
+    name: 知源开发团队
+
+servers:
+  - url: http://localhost:8080
+    description: 本地开发环境
+
+tags:
+  - name: 认证
+    description: 用户登录、注册、登出
+  - name: 用户
+    description: 用户信息查询与修改
+  - name: 圈子
+    description: 圈子的创建、查询、加入、退出等
+  - name: 帖子
+    description: 帖子发布、查询、互动（点赞/拉踩/评论）
+  - name: 分区
+    description: 圈子内帖子分区和聊天分区管理
+  - name: 聊天
+    description: 圈子聊天消息（REST 历史记录，实时通信走 WebSocket）
+  - name: 私信
+    description: 用户间私信
+  - name: 通知
+    description: 系统通知与消息提醒
+  - name: 公告
+    description: 圈子公告管理
+  - name: 上传
+    description: 文件与图片上传
+  - name: 管理
+    description: 圈子管理员操作（需要管理员或圈主角色）
+
+# ============================================================
+# 路径定义
+# ============================================================
+paths:
+
+  # ========================
+  # 认证模块
+  # ========================
+  /api/v1/auth/login:
+    post:
+      tags: [认证]
+      summary: 用户登录
+      description: 邮箱 + 密码登录，返回 JWT Token。
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AuthVO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/register:
+    post:
+      tags: [认证]
+      summary: 用户注册
+      description: 邮箱注册，注册成功后自动登录并返回 JWT Token。
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AuthVO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: 邮箱已被注册
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [认证]
+      summary: 用户登出
+      description: 使当前 Token 失效。
+      operationId: logout
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/me:
+    get:
+      tags: [认证]
+      summary: 获取当前用户信息
+      description: 根据 Token 返回当前登录用户的完整信息。
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ========================
+  # 用户模块
+  # ========================
+  /api/v1/user/{userId}:
+    get:
+      tags: [用户]
+      summary: 获取用户详细信息
+      description: 获取指定用户的完整个人信息（t_user_base + t_user_profile）。
+      operationId: getUserProfile
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/user/{userId}/brief:
+    get:
+      tags: [用户]
+      summary: 获取用户简要信息
+      description: 获取用于悬浮卡片展示的用户简要信息，包含所属圈子列表。
+      operationId: getUserBriefInfo
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserBriefVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/user/profile:
+    put:
+      tags: [用户]
+      summary: 更新个人信息
+      description: 更新当前用户的用户名、简介、标签。
+      operationId: updateUserProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/user/password:
+    put:
+      tags: [用户]
+      summary: 修改密码
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OperationResultVO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/user/email:
+    put:
+      tags: [用户]
+      summary: 修改邮箱
+      operationId: changeEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeEmailRequest'
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OperationResultVO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/user/circles:
+    get:
+      tags: [用户]
+      summary: 获取我加入的圈子
+      description: |
+        获取当前用户加入或创建的圈子列表。
+        - `role=created`：仅返回我创建的圈子（t_circle_member.role=owner）
+        - `role=joined`：仅返回我加入的圈子（t_circle_member.role=member/admin）
+        - `role=all`（默认）：返回全部
+      operationId: getMyCircles
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [created, joined, all]
+            default: all
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/MyCircleVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ========================
+  # 圈子模块
+  # ========================
+  /api/v1/circle/list:
+    get:
+      tags: [圈子]
+      summary: 获取圈子列表
+      description: 支持按类型筛选和关键词搜索，分页返回。
+      operationId: getCircleList
+      security: []
+      parameters:
+        - name: type
+          in: query
+          description: "圈子类型：normal-普通 emotion-情感 team-组队 business-商业"
+          schema:
+            type: string
+            enum: [normal, emotion, team, business]
+        - name: keyword
+          in: query
+          description: 搜索关键词（匹配圈子名称或描述）
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/CircleListVO'
+
+  /api/v1/circle:
+    post:
+      tags: [圈子]
+      summary: 创建圈子
+      operationId: createCircle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCircleRequest'
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CircleDetailVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/circle/{circleId}:
+    get:
+      tags: [圈子]
+      summary: 获取圈子详情
+      description: 返回圈子基础信息、圈主信息、当前用户的成员状态。
+      operationId: getCircleDetail
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CircleDetailVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [圈子]
+      summary: 更新圈子信息
+      description: 仅圈主和管理员可修改。
+      operationId: updateCircle
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCircleRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [圈子]
+      summary: 删除圈子
+      description: 仅圈主可删除。
+      operationId: deleteCircle
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/circle/{circleId}/join:
+    post:
+      tags: [圈子]
+      summary: 加入圈子
+      description: 当前用户加入指定圈子。
+      operationId: joinCircle
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 已经是成员
+
+  /api/v1/circle/{circleId}/leave:
+    post:
+      tags: [圈子]
+      summary: 退出圈子
+      description: 当前用户退出指定圈子（圈主不能退出，需先转让）。
+      operationId: leaveCircle
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 圈主无法直接退出
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/circle/{circleId}/share:
+    get:
+      tags: [圈子]
+      summary: 获取圈子分享信息
+      description: 返回分享码和分享链接。
+      operationId: getCircleShareInfo
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CircleShareVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/circle/{circleId}/members:
+    get:
+      tags: [圈子]
+      summary: 获取圈子成员列表
+      description: 分页获取圈子成员。
+      operationId: getCircleMembers
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/CircleMemberVO'
+
+  /api/v1/circle/{circleId}/sections:
+    get:
+      tags: [圈子]
+      summary: 获取圈子分区列表
+      description: 获取圈子的帖子分区和聊天分区。
+      operationId: getCircleSections
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SectionListVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/circle/join/{shareCode}:
+    post:
+      tags: [圈子]
+      summary: 通过分享码加入圈子
+      description: 使用分享码快速加入圈子。
+      operationId: joinCircleByShareCode
+      parameters:
+        - name: shareCode
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 分享码
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: 分享码无效或圈子不存在
+
+  # ========================
+  # 分区模块
+  # ========================
+  /api/v1/section:
+    post:
+      tags: [分区]
+      summary: 创建分区
+      description: 在指定圈子创建帖子分区或聊天分区。
+      operationId: createSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSectionRequest'
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SectionVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/section/{sectionId}:
+    delete:
+      tags: [分区]
+      summary: 删除分区
+      description: 删除指定分区（仅管理员/圈主）。
+      operationId: deleteSection
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 分区 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ========================
+  # 帖子模块
+  # ========================
+  /api/v1/post/hot:
+    get:
+      tags: [帖子]
+      summary: 获取热门帖子
+      description: 获取全站热门帖子列表（首页展示）。
+      operationId: getHotPosts
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/PostListVO'
+
+  /api/v1/post/realtime:
+    get:
+      tags: [帖子]
+      summary: 获取实时帖子
+      description: 获取最新发布的帖子列表（首页展示）。
+      operationId: getRealtimePosts
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/PostListVO'
+
+  /api/v1/post:
+    post:
+      tags: [帖子]
+      summary: 发布帖子
+      description: 在指定圈子和分区发布帖子。
+      operationId: createPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+      responses:
+        '200':
+          description: 发布成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PostDetailVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/post/list:
+    get:
+      tags: [帖子]
+      summary: 获取帖子列表
+      description: 按圈子、分区、类型筛选获取帖子列表。
+      operationId: getPostList
+      security: []
+      parameters:
+        - name: circleId
+          in: query
+          schema:
+            type: string
+          description: 圈子 ID（必传）
+        - name: sectionId
+          in: query
+          schema:
+            type: string
+          description: 分区 ID（可选）
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [normal, anonymous, help, recruit]
+          description: 帖子类型筛选
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/PostListVO'
+
+  /api/v1/post/{postId}:
+    get:
+      tags: [帖子]
+      summary: 获取帖子详情
+      description: 获取帖子完整内容，包含评论列表。
+      operationId: getPostDetail
+      security: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PostDetailVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [帖子]
+      summary: 删除帖子
+      description: 删除帖子（作者、管理员、圈主可删除）。
+      operationId: deletePost
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/like:
+    post:
+      tags: [帖子]
+      summary: 点赞/抱抱帖子
+      description: 对帖子进行点赞（普通圈显示"点赞"，情感圈显示"抱抱"）。
+      operationId: likePost
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/InteractionResultVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/dislike:
+    post:
+      tags: [帖子]
+      summary: 拉踩帖子
+      description: 对帖子进行拉踩。
+      operationId: dislikePost
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/InteractionResultVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/apply:
+    post:
+      tags: [帖子]
+      summary: 投递申请（招募帖）
+      description: 对招募帖提交加入申请。
+      operationId: submitApplication
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 招募帖 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '400':
+          description: 非招募帖或已投递
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/best-reply:
+    put:
+      tags: [帖子]
+      summary: 设置最佳回复
+      description: 求助帖圈主/管理员设置最佳回复。
+      operationId: setBestReply
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commentId]
+              properties:
+                commentId:
+                  type: string
+                  description: 评论 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/comments:
+    get:
+      tags: [帖子]
+      summary: 获取评论列表
+      description: 获取帖子的评论列表（分页）。
+      operationId: getComments
+      security: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/CommentVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [帖子]
+      summary: 发表评论
+      description: 对帖子发表评论或回复其他评论。
+      operationId: createComment
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CommentVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/comments/{commentId}/like:
+    post:
+      tags: [帖子]
+      summary: 点赞评论
+      description: 对评论进行点赞。
+      operationId: likeComment
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 评论 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/post/{postId}/comments/{commentId}:
+    delete:
+      tags: [帖子]
+      summary: 删除评论
+      description: 删除评论（作者、管理员、圈主可删除）。
+      operationId: deleteComment
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 帖子 ID
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 评论 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ========================
+  # 聊天模块（圈子内）
+  # ========================
+  /api/v1/chat/section/{sectionId}/messages:
+    get:
+      tags: [聊天]
+      summary: 获取聊天消息历史
+      description: 获取指定聊天分区的消息历史（分页）。
+      operationId: getChatMessages
+      security: []
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 聊天分区 ID
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/ChatMessageVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/chat/section/{sectionId}/message:
+    post:
+      tags: [聊天]
+      summary: 发送聊天消息
+      description: 在指定聊天分区发送消息（REST 方式，实时通信走 WebSocket）。
+      operationId: sendChatMessage
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 聊天分区 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendChatMessageRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ChatMessageVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ========================
+  # 私信模块
+  # ========================
+  /api/v1/message/contacts:
+    get:
+      tags: [私信]
+      summary: 获取联系人列表
+      description: 获取当前用户的私信联系人列表。
+      operationId: getContacts
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ContactVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/message/history/{userId}:
+    get:
+      tags: [私信]
+      summary: 获取私信聊天记录
+      description: 获取与指定用户的私信历史记录。
+      operationId: getChatHistory
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 对方用户 ID
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/PrivateMessageVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/message/send:
+    post:
+      tags: [私信]
+      summary: 发送私信
+      description: 向指定用户发送私信。
+      operationId: sendPrivateMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendPrivateMessageRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PrivateMessageVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/message/read/{userId}:
+    post:
+      tags: [私信]
+      summary: 标记私信已读
+      description: 将与指定用户的所有私信标记为已读。
+      operationId: markMessagesAsRead
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 对方用户 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ========================
+  # 通知模块
+  # ========================
+  /api/v1/notification/list:
+    get:
+      tags: [通知]
+      summary: 获取通知列表
+      description: 获取当前用户的通知列表，支持按类型筛选。
+      operationId: getNotifications
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [post, circle, system]
+          description: 通知分类（post-帖子相关 like/comment/hug, circle-圈子相关 circle/application, system-系统通知）
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/NotificationListVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/notification/{notificationId}/read:
+    post:
+      tags: [通知]
+      summary: 标记通知已读
+      description: 将指定通知标记为已读。
+      operationId: markNotificationAsRead
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 通知 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/notification/read-all:
+    post:
+      tags: [通知]
+      summary: 标记所有通知已读
+      description: 将所有未读通知标记为已读。
+      operationId: markAllNotificationsAsRead
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/notification/{notificationId}:
+    delete:
+      tags: [通知]
+      summary: 删除通知
+      description: 删除指定通知。
+      operationId: deleteNotification
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 通知 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ========================
+  # 公告模块
+  # ========================
+  /api/v1/announcement/list:
+    get:
+      tags: [公告]
+      summary: 获取公告列表
+      description: 获取系统公告或指定圈子的公告列表。
+      operationId: getAnnouncements
+      security: []
+      parameters:
+        - name: circleId
+          in: query
+          schema:
+            type: string
+          description: 圈子 ID（不传则获取系统公告）
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/AnnouncementVO'
+
+  /api/v1/announcement/{announcementId}:
+    get:
+      tags: [公告]
+      summary: 获取公告详情
+      description: 获取指定公告的完整内容。
+      operationId: getAnnouncementDetail
+      security: []
+      parameters:
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 公告 ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AnnouncementVO'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ========================
+  # 上传模块
+  # ========================
+  /api/v1/upload/image:
+    post:
+      tags: [上传]
+      summary: 上传图片
+      description: 上传图片文件，返回访问 URL。
+      operationId: uploadImage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 图片文件（支持 jpg, png, gif, webp，最大 5MB）
+      responses:
+        '200':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UploadVO'
+        '400':
+          description: 文件格式错误或过大
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/upload/avatar:
+    post:
+      tags: [上传]
+      summary: 上传头像
+      description: 上传用户头像，自动裁剪为方形。
+      operationId: uploadAvatar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 头像图片（支持 jpg, png，最大 2MB）
+      responses:
+        '200':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UploadVO'
+        '400':
+          description: 文件格式错误或过大
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/upload/file:
+    post:
+      tags: [上传]
+      summary: 上传文件
+      description: 上传通用文件（附件）。
+      operationId: uploadFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 文件（最大 50MB）
+      responses:
+        '200':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UploadVO'
+        '400':
+          description: 文件过大
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ========================
+  # 管理模块（圈主/管理员）
+  # ========================
+  /api/v1/admin/circle/{circleId}/stats:
+    get:
+      tags: [管理]
+      summary: 获取圈子统计数据
+      description: 获取圈子的统计数据（成员数、帖子数、周浏览量趋势）。
+      operationId: adminGetCircleStats
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CircleStatsVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/circle/{circleId}/members:
+    get:
+      tags: [管理]
+      summary: 获取圈子成员列表（管理）
+      description: 获取圈子成员列表，包含完整信息（管理后台用）。
+      operationId: adminGetMemberList
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/CircleMemberVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/circle/{circleId}/member/{memberId}:
+    delete:
+      tags: [管理]
+      summary: 移除圈子成员
+      description: 将指定成员移出圈子（管理员/圈主可操作）。
+      operationId: adminRemoveMember
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 成员记录 ID（t_circle_member.id）
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/circle/{circleId}/member/{memberId}/role:
+    put:
+      tags: [管理]
+      summary: 更新成员角色
+      description: |
+        仅圈主（role=owner）可设置/撤销管理员角色。
+        更新 `t_circle_member.role`。
+      operationId: adminUpdateMemberRole
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 成员记录 ID（t_circle_member.id）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  description: 新角色
+                  enum: [member, admin]
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/circle/{circleId}/announcement:
+    post:
+      tags: [管理]
+      summary: 创建圈子公告
+      description: 在指定圈子发布公告（管理员/圈主）。
+      operationId: adminCreateAnnouncement
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnnouncementRequest'
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AnnouncementVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/announcement/{announcementId}:
+    put:
+      tags: [管理]
+      summary: 更新公告
+      description: 更新公告内容或置顶状态。
+      operationId: adminUpdateAnnouncement
+      parameters:
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 公告 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAnnouncementRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [管理]
+      summary: 删除公告
+      description: 删除指定公告。
+      operationId: adminDeleteAnnouncement
+      parameters:
+        - name: announcementId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 公告 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/circle/{circleId}/post-section:
+    post:
+      tags: [管理]
+      summary: 创建帖子分区
+      description: 在圈子创建帖子分区。
+      operationId: adminCreatePostSection
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: 分区名称
+                  minLength: 1
+                  maxLength: 100
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SectionVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/circle/{circleId}/chat-section:
+    post:
+      tags: [管理]
+      summary: 创建聊天分区
+      description: 在圈子创建聊天分区。
+      operationId: adminCreateChatSection
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: 分区名称
+                  minLength: 1
+                  maxLength: 100
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SectionVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/section/{sectionId}:
+    delete:
+      tags: [管理]
+      summary: 删除分区
+      description: 删除指定分区（帖子分区或聊天分区）。
+      operationId: adminDeleteSection
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 分区 ID
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/circle/{circleId}/applications:
+    get:
+      tags: [管理]
+      summary: 获取投递申请列表
+      description: 获取圈子内招募帖的投递申请列表。
+      operationId: adminGetApplications
+      parameters:
+        - $ref: '#/components/parameters/CircleId'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, accepted, rejected]
+          description: 状态筛选
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedResponse'
+                        x-item-schema:
+                          $ref: '#/components/schemas/ApplicationVO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/application/{applicationId}/audit:
+    post:
+      tags: [管理]
+      summary: 审核投递申请
+      description: 审核招募帖的投递申请。
+      operationId: adminAuditApplication
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 申请记录 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditApplicationRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ============================================================
+# 组件定义
+# ============================================================
+components:
+  schemas:
+    # ---------- 通用响应 ----------
+    ApiResponse:
+      type: object
+      description: 通用响应包装
+      required: [code, message, data, timestamp, requestId]
+      properties:
+        code:
+          type: integer
+          description: 业务状态码（200 表示成功）
+          example: 200
+        message:
+          type: string
+          description: 响应消息
+          example: 操作成功
+        data:
+          description: 响应数据（类型由具体接口决定）
+        timestamp:
+          type: integer
+          format: int64
+          description: 服务器时间戳（毫秒）
+          example: 1712390400000
+        requestId:
+          type: string
+          description: 请求追踪 ID
+          example: req-abc-001
+
+    PaginatedResponse:
+      type: object
+      description: 分页结果包装（对齐前端 PaginatedResponse 类型）
+      required: [list, pagination]
+      properties:
+        list:
+          type: array
+          items: {}
+          description: 数据列表
+        pagination:
+          type: object
+          required: [page, pageSize, total, totalPages]
+          properties:
+            page:
+              type: integer
+              description: 当前页码（从 1 开始）
+              example: 1
+            pageSize:
+              type: integer
+              description: 每页数量
+              example: 20
+            total:
+              type: integer
+              format: int64
+              description: 总条数
+              example: 100
+            totalPages:
+              type: integer
+              description: 总页数
+              example: 5
+
+    OperationResultVO:
+      type: object
+      description: 操作结果响应
+      properties:
+        success:
+          type: boolean
+          description: 操作是否成功
+        message:
+          type: string
+          description: 提示信息
+
+    # ---------- 认证 ----------
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          description: "邮箱 — 对应 t_user_base.email"
+          example: user@example.com
+        password:
+          type: string
+          format: password
+          description: "密码（明文传输，HTTPS 保证安全）— 对应 t_user_base.password"
+          minLength: 6
+
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+          description: "用户名 — 对应 t_user_base.username"
+          minLength: 2
+          maxLength: 50
+        email:
+          type: string
+          format: email
+          description: "邮箱 — 对应 t_user_base.email（唯一）"
+        password:
+          type: string
+          format: password
+          description: "密码 — 后端使用 BCrypt 加密存储"
+          minLength: 6
+        confirmPassword:
+          type: string
+          format: password
+          description: 确认密码（前端校验用，后端校验一致性）
+
+    AuthVO:
+      type: object
+      description: 登录/注册响应
+      properties:
+        user:
+          $ref: '#/components/schemas/UserVO'
+        token:
+          type: string
+          description: JWT Access Token
+        refreshToken:
+          type: string
+          description: Refresh Token（可选，用于无感刷新）
+        expiresIn:
+          type: integer
+          description: Token 有效期（秒）
+          example: 7200
+
+    # ---------- 用户 ----------
+    UserVO:
+      type: object
+      description: "用户完整信息（t_user_base + t_user_profile）"
+      properties:
+        id:
+          type: string
+          description: "用户 ID — t_user_base.id（bigint 转 string）"
+        username:
+          type: string
+          description: "用户名 — t_user_base.username"
+        email:
+          type: string
+          description: "邮箱 — t_user_base.email"
+        status:
+          type: string
+          description: "账号状态 — t_user_base.status（normal-正常 banned-禁用 deleted-注销）"
+          enum: [normal, banned, deleted]
+        avatar:
+          type: string
+          description: "头像 URL — t_user_profile.avatar"
+        tag:
+          type: string
+          description: "用户标签 — t_user_profile.tag"
+        bio:
+          type: string
+          description: "个人简介 — t_user_profile.bio"
+        phone:
+          type: string
+          description: "手机号（脱敏展示，如 138****1234）— t_user_profile.phone（AES 加密存储）"
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: "注册时间 — t_user_base.create_time"
+
+    UserBriefVO:
+      type: object
+      description: "用户简要信息，用于悬浮卡片（t_user_base + t_user_profile + t_circle_member）"
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        avatar:
+          type: string
+        tag:
+          type: string
+        bio:
+          type: string
+        memberships:
+          type: array
+          description: 该用户所属圈子列表
+          items:
+            $ref: '#/components/schemas/CircleMembershipVO'
+
+    CircleMembershipVO:
+      type: object
+      description: 用户在某个圈子的成员信息
+      properties:
+        circleId:
+          type: string
+          description: "圈子 ID — t_circle_member.circle_id"
+        circleName:
+          type: string
+          description: "圈子名称 — t_circle_base.name"
+        circleType:
+          type: string
+          description: "圈子类型 — t_circle_base.type"
+          enum: [normal, emotion, team, business]
+        role:
+          type: string
+          description: "成员角色 — t_circle_member.role（member-普通成员 admin-管理员 owner-圈主）"
+          enum: [member, admin, owner]
+        contribution:
+          type: integer
+          format: int64
+          description: "贡献度 — t_circle_member.contribution"
+          nullable: true
+
+    MyCircleVO:
+      type: object
+      description: 我加入的圈子概要信息
+      properties:
+        circleId:
+          type: string
+          description: "t_circle_member.circle_id"
+        circleName:
+          type: string
+          description: "t_circle_base.name"
+        coverImage:
+          type: string
+          description: "圈子封面图 — t_circle_base.cover_image"
+          nullable: true
+        circleType:
+          type: string
+          description: "t_circle_base.type"
+          enum: [normal, emotion, team, business]
+        role:
+          type: string
+          description: "t_circle_member.role（member-普通成员 admin-管理员 owner-圈主）"
+          enum: [member, admin, owner]
+        contribution:
+          type: integer
+          format: int64
+          description: "t_circle_member.contribution"
+          nullable: true
+        joinTime:
+          type: string
+          format: date-time
+          description: "加入时间 — t_circle_member.join_time"
+
+    UpdateProfileRequest:
+      type: object
+      description: 更新个人信息请求（三个字段至少传一个）
+      properties:
+        username:
+          type: string
+          description: "新用户名 — t_user_base.username"
+          minLength: 2
+          maxLength: 50
+        bio:
+          type: string
+          description: "个人简介 — t_user_profile.bio"
+          maxLength: 500
+        tag:
+          type: string
+          description: "用户标签 — t_user_profile.tag"
+          maxLength: 50
+
+    ChangePasswordRequest:
+      type: object
+      required: [oldPassword, newPassword, confirmPassword]
+      properties:
+        oldPassword:
+          type: string
+          format: password
+        newPassword:
+          type: string
+          format: password
+          minLength: 6
+        confirmPassword:
+          type: string
+          format: password
+
+    ChangeEmailRequest:
+      type: object
+      required: [newEmail, verifyCode, password]
+      properties:
+        newEmail:
+          type: string
+          format: email
+        verifyCode:
+          type: string
+          description: 邮箱验证码（6位）
+        password:
+          type: string
+          format: password
+          description: 当前密码（二次确认身份）
+
+    # ---------- 圈子 ----------
+    CircleListVO:
+      type: object
+      description: "圈子列表项（t_circle_base）"
+      properties:
+        id:
+          type: string
+          description: "圈子 ID — t_circle_base.id"
+        name:
+          type: string
+          description: "圈子名称 — t_circle_base.name"
+        coverImage:
+          type: string
+          description: "封面图 URL — t_circle_base.cover_image"
+          nullable: true
+        description:
+          type: string
+          description: "描述 — t_circle_base.description"
+          nullable: true
+        type:
+          type: string
+          description: "类型 — t_circle_base.type"
+          enum: [normal, emotion, team, business]
+        tags:
+          type: array
+          items:
+            type: string
+          description: "圈子标签 — t_circle_base.tags（JSON 数组）"
+        memberCount:
+          type: integer
+          description: "成员数 — t_circle_base.member_count"
+        postCount:
+          type: integer
+          description: "帖子数 — t_circle_base.post_count"
+        createdAt:
+          type: string
+          format: date-time
+          description: "创建时间 — t_circle_base.create_time"
+
+    CircleDetailVO:
+      type: object
+      description: "圈子详情（t_circle_base + t_circle_member 当前用户状态 + 圈主信息）"
+      allOf:
+        - $ref: '#/components/schemas/CircleListVO'
+        - type: object
+          properties:
+            ownerId:
+              type: string
+              description: "圈主用户 ID — t_circle_base.owner_id"
+            ownerName:
+              type: string
+              description: "圈主名称 — t_circle_base.owner_name（冗余字段，快速展示用）"
+            owner:
+              $ref: '#/components/schemas/UserVO'
+            weeklyViews:
+              type: array
+              description: "周浏览量趋势 — t_circle_base.weekly_views（JSON）"
+              items:
+                $ref: '#/components/schemas/DailyViewVO'
+            isMember:
+              type: boolean
+              description: "当前用户是否是该圈子成员（需要登录才有意义，未登录返回 false）"
+            memberRole:
+              type: string
+              description: "当前用户在圈子中的角色 — t_circle_member.role（非成员时为 null）"
+              enum: [member, admin, owner]
+              nullable: true
+
+    DailyViewVO:
+      type: object
+      description: "单日浏览量数据点 — t_circle_base.weekly_views JSON 元素"
+      properties:
+        date:
+          type: string
+          format: date
+          description: 日期，格式 yyyy-MM-dd
+          example: "2026-04-01"
+        count:
+          type: integer
+          description: 当日浏览量
+
+    CircleStatsVO:
+      type: object
+      description: "圈子统计数据（t_circle_base）"
+      properties:
+        memberCount:
+          type: integer
+          description: "成员数 — t_circle_base.member_count"
+        postCount:
+          type: integer
+          description: "帖子数 — t_circle_base.post_count"
+        weeklyViews:
+          type: array
+          description: "最近7天浏览量 — t_circle_base.weekly_views"
+          items:
+            $ref: '#/components/schemas/DailyViewVO'
+
+    CircleMemberVO:
+      type: object
+      description: "圈子成员信息（t_circle_member + t_user_base + t_user_profile）"
+      properties:
+        memberId:
+          type: string
+          description: "成员记录主键 — t_circle_member.id（bigint 转 string，用于移除成员等操作）"
+        userId:
+          type: string
+          description: "用户 ID — t_circle_member.user_id"
+        username:
+          type: string
+          description: "用户名 — t_user_base.username"
+        avatar:
+          type: string
+          description: "头像 — t_user_profile.avatar"
+        tag:
+          type: string
+          description: "标签 — t_user_profile.tag"
+        role:
+          type: string
+          description: "角色 — t_circle_member.role（member-普通成员 admin-管理员 owner-圈主）"
+          enum: [member, admin, owner]
+        contribution:
+          type: integer
+          format: int64
+          description: "贡献度 — t_circle_member.contribution"
+          nullable: true
+        joinTime:
+          type: string
+          format: date-time
+          description: "加入时间 — t_circle_member.join_time"
+
+    CircleShareVO:
+      type: object
+      description: "圈子分享信息（t_circle_share）"
+      properties:
+        shareCode:
+          type: string
+          description: "分享码 — t_circle_share.share_code"
+        shareLink:
+          type: string
+          description: "完整分享链接（后端拼接）"
+        shareCount:
+          type: integer
+          description: "分享次数 — t_circle_share.share_count"
+
+    CreateCircleRequest:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          description: "圈子名称 — t_circle_base.name"
+          minLength: 2
+          maxLength: 50
+        type:
+          type: string
+          description: "类型 — t_circle_base.type"
+          enum: [normal, emotion, team, business]
+        description:
+          type: string
+          description: "描述 — t_circle_base.description"
+          maxLength: 500
+        coverImage:
+          type: string
+          description: "封面图 URL（需先上传获取 URL）— t_circle_base.cover_image"
+        tags:
+          type: array
+          items:
+            type: string
+          description: "圈子标签 — t_circle_base.tags"
+          maxItems: 10
+
+    UpdateCircleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        description:
+          type: string
+          maxLength: 500
+        coverImage:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    # ---------- 分区 ----------
+    SectionVO:
+      type: object
+      description: "分区信息（t_section）"
+      properties:
+        id:
+          type: string
+          description: "分区 ID — t_section.id"
+        name:
+          type: string
+          description: "分区名称 — t_section.name"
+        type:
+          type: string
+          description: "分区类型 — t_section.type（post-帖子分区 chat-聊天分区）"
+          enum: [post, chat]
+        circleId:
+          type: string
+          description: "所属圈子 ID — t_section.circle_id"
+
+    SectionListVO:
+      type: object
+      description: 按类型分组的分区列表
+      properties:
+        postSections:
+          type: array
+          description: "帖子分区列表"
+          items:
+            $ref: '#/components/schemas/SectionVO'
+        chatSections:
+          type: array
+          description: "聊天分区列表"
+          items:
+            $ref: '#/components/schemas/SectionVO'
+
+    CreateSectionRequest:
+      type: object
+      required: [circleId, name, type]
+      properties:
+        circleId:
+          type: string
+          description: "所属圈子 ID — t_section.circle_id"
+        name:
+          type: string
+          description: "分区名称 — t_section.name"
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          description: "分区类型 — t_section.type（post-帖子分区 chat-聊天分区）"
+          enum: [post, chat]
+
+    # ---------- 帖子 ----------
+    PostListVO:
+      type: object
+      description: "帖子列表项（t_post_base + t_post_detail 摘要 + 作者信息）"
+      properties:
+        id:
+          type: string
+          description: "帖子 ID — t_post_base.id"
+        circleId:
+          type: string
+          description: "所属圈子 ID — t_post_base.circle_id"
+        sectionId:
+          type: string
+          description: "所属分区 ID — t_post_base.section_id"
+          nullable: true
+        type:
+          type: string
+          description: "帖子类型 — t_post_base.type"
+          enum: [normal, anonymous, help, recruit]
+        authorId:
+          type: string
+          description: "作者 ID — t_post_base.author_id（匿名帖时为 null）"
+          nullable: true
+        authorName:
+          type: string
+          description: "作者名（匿名帖时为 '匿名用户'）"
+        authorAvatar:
+          type: string
+          description: "作者头像（匿名帖时为默认匿名头像）"
+        content:
+          type: string
+          description: "帖子内容摘要（截取前 200 字）— t_post_detail.content"
+        images:
+          type: array
+          items:
+            type: string
+          description: "图片列表（URL）— t_post_detail.images（JSON 数组）"
+        likeCount:
+          type: integer
+          description: "点赞/抱抱数 — t_post_base.like_count"
+        dislikeCount:
+          type: integer
+          description: "拉踩数 — t_post_base.dislike_count"
+        commentCount:
+          type: integer
+          description: "评论数 — t_post_base.comment_count"
+        isPinned:
+          type: boolean
+          description: "是否置顶 — t_post_base.is_pinned"
+        isHot:
+          type: boolean
+          description: "是否热门 — t_post_base.is_hot"
+        isAnonymous:
+          type: boolean
+          description: "是否匿名 — t_post_base.is_anonymous"
+        isLiked:
+          type: boolean
+          description: "当前用户是否已点赞（需登录，未登录时为 false）"
+        isDisliked:
+          type: boolean
+          description: "当前用户是否已拉踩"
+        createdAt:
+          type: string
+          format: date-time
+          description: "发布时间 — t_post_base.create_time"
+
+    PostDetailVO:
+      type: object
+      description: "帖子详情（t_post_base + t_post_detail 完整内容 + 作者信息）"
+      allOf:
+        - $ref: '#/components/schemas/PostListVO'
+        - type: object
+          properties:
+            content:
+              type: string
+              description: "完整内容（富文本 HTML）— t_post_detail.content"
+            attachments:
+              type: array
+              description: "附件列表 — t_post_detail.attachments（JSON 数组）"
+              items:
+                $ref: '#/components/schemas/AttachmentVO'
+              nullable: true
+            bestReplyId:
+              type: string
+              description: "最佳回复评论 ID — 来自 t_post_comment.is_best=1 的评论"
+              nullable: true
+
+    AttachmentVO:
+      type: object
+      description: "附件信息（t_post_detail.attachments JSON 元素）"
+      properties:
+        url:
+          type: string
+          description: 文件 URL
+        name:
+          type: string
+          description: 文件名
+        size:
+          type: integer
+          format: int64
+          description: 文件大小（字节）
+        type:
+          type: string
+          description: 文件类型（MIME type）
+
+    CreatePostRequest:
+      type: object
+      required: [circleId, content]
+      properties:
+        circleId:
+          type: string
+          description: "圈子 ID — t_post_base.circle_id"
+        sectionId:
+          type: string
+          description: "分区 ID — t_post_base.section_id（不传则归属圈子默认分区）"
+        type:
+          type: string
+          description: "帖子类型 — t_post_base.type（默认 normal）"
+          enum: [normal, anonymous, help, recruit]
+          default: normal
+        content:
+          type: string
+          description: "帖子内容（富文本 HTML）— t_post_detail.content"
+        images:
+          type: array
+          items:
+            type: string
+          description: "图片 URL 列表（需先调用上传接口）— t_post_detail.images"
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttachmentVO'
+          description: "附件列表 — t_post_detail.attachments"
+        isAnonymous:
+          type: boolean
+          description: "是否匿名 — t_post_base.is_anonymous（type=anonymous 时自动为 true）"
+          default: false
+
+    InteractionResultVO:
+      type: object
+      description: 帖子互动后返回的最新计数
+      properties:
+        likeCount:
+          type: integer
+          description: "最新点赞数 — t_post_base.like_count"
+        dislikeCount:
+          type: integer
+          description: "最新拉踩数 — t_post_base.dislike_count"
+        isLiked:
+          type: boolean
+          description: 当前用户是否已点赞
+        isDisliked:
+          type: boolean
+          description: 当前用户是否已拉踩
+
+    ApplyRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: "申请留言 — t_post_interaction.content（type=apply 投递）"
+          maxLength: 255
+
+    # ---------- 评论 ----------
+    CommentVO:
+      type: object
+      description: "评论/回复（t_post_comment + 作者信息）"
+      properties:
+        id:
+          type: string
+          description: "评论 ID — t_post_comment.id"
+        postId:
+          type: string
+          description: "帖子 ID — t_post_comment.post_id"
+        parentId:
+          type: string
+          description: "父评论 ID — t_post_comment.parent_id（顶层评论为 null）"
+          nullable: true
+        rootId:
+          type: string
+          description: "根评论 ID — t_post_comment.root_id（顶层评论为 null）"
+          nullable: true
+        replyToId:
+          type: string
+          description: "被回复用户 ID — t_post_comment.reply_to_id"
+          nullable: true
+        replyToName:
+          type: string
+          description: "被回复用户名（冗余展示）"
+          nullable: true
+        level:
+          type: integer
+          description: "评论层级 — t_post_comment.level（0 为顶层）"
+        authorId:
+          type: string
+          description: "评论者 ID — t_post_comment.author_id"
+        authorName:
+          type: string
+          description: "评论者用户名 — t_user_base.username"
+        authorAvatar:
+          type: string
+          description: "评论者头像 — t_user_profile.avatar"
+        content:
+          type: string
+          description: "评论内容 — t_post_comment.content"
+        likeCount:
+          type: integer
+          description: "点赞数 — t_post_comment.like_count"
+        dislikeCount:
+          type: integer
+          description: "拉踩数 — t_post_comment.dislike_count"
+        commentCount:
+          type: integer
+          description: "子回复数 — t_post_comment.comment_count"
+        isBest:
+          type: boolean
+          description: "是否最佳回复 — t_post_comment.is_best"
+        isLiked:
+          type: boolean
+          description: 当前用户是否已点赞该评论
+        createdAt:
+          type: string
+          format: date-time
+          description: "评论时间 — t_post_comment.create_time"
+        replies:
+          type: array
+          description: 子回复列表（仅详情接口携带，列表接口不携带）
+          items:
+            $ref: '#/components/schemas/CommentVO'
+
+    CreateCommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          description: "评论/回复内容 — t_post_comment.content"
+          minLength: 1
+          maxLength: 1000
+        parentId:
+          type: string
+          description: "父评论 ID — t_post_comment.parent_id（回复时必传）"
+        replyToId:
+          type: string
+          description: "被回复用户 ID — t_post_comment.reply_to_id（回复时传入被回复评论的作者 ID）"
+
+    # ---------- 公告 ----------
+    AnnouncementVO:
+      type: object
+      description: "公告（t_announcement）"
+      properties:
+        id:
+          type: string
+          description: "公告 ID — t_announcement.id"
+        circleId:
+          type: string
+          description: "所属圈子 ID — t_announcement.circle_id（null 为系统公告）"
+          nullable: true
+        title:
+          type: string
+          description: "标题 — t_announcement.title"
+        content:
+          type: string
+          description: "内容 — t_announcement.content"
+        type:
+          type: string
+          description: "公告类型 — t_announcement.type（system-系统公告 circle-圈子公告）"
+          enum: [system, circle]
+        priority:
+          type: integer
+          description: "优先级 — t_announcement.priority（数字越大越靠前）"
+        isPinned:
+          type: boolean
+          description: "是否置顶 — t_announcement.is_pinned"
+        createdAt:
+          type: string
+          format: date-time
+          description: "创建时间 — t_announcement.create_time"
+
+    CreateAnnouncementRequest:
+      type: object
+      required: [circleId, title, content]
+      properties:
+        circleId:
+          type: string
+          description: "圈子 ID — t_announcement.circle_id"
+        title:
+          type: string
+          description: "标题 — t_announcement.title"
+          maxLength: 200
+        content:
+          type: string
+          description: "内容 — t_announcement.content"
+        priority:
+          type: integer
+          description: "优先级 — t_announcement.priority（默认 0）"
+          default: 0
+        isPinned:
+          type: boolean
+          description: "是否置顶 — t_announcement.is_pinned（默认 false）"
+          default: false
+
+    # ---------- 聊天 ----------
+    ChatMessageVO:
+      type: object
+      description: "聊天消息（t_chat_message + 发送者信息）"
+      properties:
+        id:
+          type: string
+          description: "消息 ID — t_chat_message.id"
+        circleId:
+          type: string
+          description: "所属圈子 ID — t_chat_message.circle_id"
+        sectionId:
+          type: string
+          description: "所属分区 ID — t_chat_message.section_id"
+        senderId:
+          type: string
+          description: "发送者 ID — t_chat_message.sender_id"
+        senderName:
+          type: string
+          description: "发送者用户名 — t_user_base.username"
+        senderAvatar:
+          type: string
+          description: "发送者头像 — t_user_profile.avatar"
+        content:
+          type: string
+          description: "消息内容 — t_chat_message.content"
+        type:
+          type: string
+          description: "消息类型 — t_chat_message.type（text-文本 image-图片 file-文件）"
+          enum: [text, image, file]
+        isAnonymous:
+          type: boolean
+          description: "是否匿名 — t_chat_message.is_anonymous"
+        createdAt:
+          type: string
+          format: date-time
+          description: "发送时间 — t_chat_message.create_time"
+
+    SendChatMessageRequest:
+      type: object
+      required: [sectionId, content]
+      properties:
+        sectionId:
+          type: string
+          description: "目标分区 ID — t_chat_message.section_id"
+        content:
+          type: string
+          description: "消息内容 — t_chat_message.content"
+        type:
+          type: string
+          description: "消息类型 — t_chat_message.type（默认 text）"
+          enum: [text, image, file]
+          default: text
+        isAnonymous:
+          type: boolean
+          description: "是否匿名 — t_chat_message.is_anonymous（默认 false）"
+          default: false
+
+    # ---------- 私信 ----------
+    ContactVO:
+      type: object
+      description: "联系人信息（t_contact + t_user_base + t_user_profile）"
+      properties:
+        userId:
+          type: string
+          description: "联系人用户 ID — t_contact.contact_user_id"
+        username:
+          type: string
+          description: "联系人用户名 — t_user_base.username"
+        avatar:
+          type: string
+          description: "联系人头像 — t_user_profile.avatar"
+        tag:
+          type: string
+          description: "联系人标签 — t_user_profile.tag"
+        lastMessage:
+          type: string
+          description: "最后一条消息摘要 — t_contact.last_message"
+          nullable: true
+        lastMessageTime:
+          type: string
+          format: date-time
+          description: "最后消息时间 — t_contact.last_message_time"
+          nullable: true
+        unreadCount:
+          type: integer
+          description: "未读消息数 — t_contact.unread_count"
+        isOnline:
+          type: boolean
+          description: "是否在线 — t_contact.is_online"
+
+    PrivateMessageVO:
+      type: object
+      description: "私信（t_private_message）"
+      properties:
+        id:
+          type: string
+          description: "消息 ID — t_private_message.id"
+        senderId:
+          type: string
+          description: "发送者 ID — t_private_message.sender_id"
+        receiverId:
+          type: string
+          description: "接收者 ID — t_private_message.receiver_id"
+        content:
+          type: string
+          description: "消息内容 — t_private_message.content"
+        type:
+          type: string
+          description: "消息类型 — t_private_message.type（text-文本 image-图片 file-文件）"
+          enum: [text, image, file]
+        isRead:
+          type: boolean
+          description: "是否已读 — t_private_message.is_read"
+        createdAt:
+          type: string
+          format: date-time
+          description: "发送时间 — t_private_message.create_time"
+
+    SendPrivateMessageRequest:
+      type: object
+      required: [receiverId, content]
+      properties:
+        receiverId:
+          type: string
+          description: "接收者用户 ID — t_private_message.receiver_id"
+        content:
+          type: string
+          description: "消息内容 — t_private_message.content"
+        type:
+          type: string
+          description: "消息类型（默认 text）— t_private_message.type"
+          enum: [text, image, file]
+          default: text
+
+    # ---------- 通知 ----------
+    NotificationVO:
+      type: object
+      description: "通知（t_notification）"
+      properties:
+        id:
+          type: string
+          description: "通知 ID — t_notification.id"
+        type:
+          type: string
+          description: "通知类型 — t_notification.type"
+          enum: [like, comment, follow, system, application, post, hug, circle]
+        title:
+          type: string
+          description: "通知标题 — t_notification.title"
+        content:
+          type: string
+          description: "通知内容 — t_notification.content"
+          nullable: true
+        sourceId:
+          type: string
+          description: "来源 ID（帖子/评论/用户等）— t_notification.source_id"
+          nullable: true
+        sourceType:
+          type: string
+          description: "来源类型 — t_notification.source_type（如 post、comment、user）"
+          nullable: true
+        isRead:
+          type: boolean
+          description: "是否已读 — t_notification.is_read"
+        readTime:
+          type: string
+          format: date-time
+          description: "阅读时间 — t_notification.read_time"
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: "通知时间 — t_notification.create_time"
+
+    NotificationListVO:
+      type: object
+      description: 通知列表响应（包含未读数统计）
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationVO'
+        total:
+          type: integer
+          format: int64
+        unreadCount:
+          type: integer
+          description: 当前用户未读通知总数
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+            pageSize:
+              type: integer
+            totalPages:
+              type: integer
+
+    # ---------- 上传 ----------
+    UploadVO:
+      type: object
+      description: "上传文件结果（t_upload_file）"
+      properties:
+        id:
+          type: string
+          description: "文件 ID — t_upload_file.id"
+        url:
+          type: string
+          description: "文件访问 URL — t_upload_file.file_url"
+        fileName:
+          type: string
+          description: "文件名 — t_upload_file.file_name"
+        fileSize:
+          type: integer
+          format: int64
+          description: "文件大小（字节）— t_upload_file.file_size"
+        fileType:
+          type: string
+          description: "文件类型 — t_upload_file.file_type"
+        mimeType:
+          type: string
+          description: "MIME 类型 — t_upload_file.mime_type"
+
+    # ---------- 公告（更新请求） ----------
+    UpdateAnnouncementRequest:
+      type: object
+      description: 更新公告请求（字段全部可选，至少传一个）
+      properties:
+        title:
+          type: string
+          description: "新标题 — t_announcement.title"
+          maxLength: 200
+        content:
+          type: string
+          description: "新内容 — t_announcement.content"
+        isPinned:
+          type: boolean
+          description: "是否置顶 — t_announcement.is_pinned"
+        priority:
+          type: integer
+          description: "优先级 — t_announcement.priority（数字越大越靠前）"
+
+    # ---------- 投递申请 ----------
+    ApplicationVO:
+      type: object
+      description: "招募帖投递记录（t_post_interaction.type=apply）"
+      properties:
+        id:
+          type: string
+          description: "投递记录 ID — t_post_interaction.id"
+        postId:
+          type: string
+          description: "招募帖 ID — t_post_interaction.post_id"
+        postTitle:
+          type: string
+          description: "招募帖内容摘要（冗余展示用）"
+          nullable: true
+        applicantId:
+          type: string
+          description: "投递者用户 ID — t_post_interaction.user_id"
+        applicantName:
+          type: string
+          description: "投递者用户名 — t_user_base.username"
+        applicantAvatar:
+          type: string
+          description: "投递者头像 — t_user_profile.avatar"
+        message:
+          type: string
+          description: "申请留言 — t_post_interaction.content"
+          nullable: true
+        status:
+          type: string
+          description: "投递状态 — t_post_interaction.status"
+          enum: [pending, accepted, rejected]
+        createdAt:
+          type: string
+          format: date-time
+          description: "投递时间 — t_post_interaction.create_time"
+
+    AuditApplicationRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: "审核结果"
+          enum: [accepted, rejected]
+        reason:
+          type: string
+          description: "拒绝原因（status=rejected 时建议填写）"
+          maxLength: 255
+
+  # ---------- 参数定义 ----------
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: 用户 ID
+
+    CircleId:
+      name: circleId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: 圈子 ID
+
+    PageNum:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+      description: 页码（从 1 开始）
+
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+      description: 每页数量
+
+  # ---------- 响应定义 ----------
+  responses:
+    NoData:
+      description: 操作成功（无返回数据）
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  data:
+                    type: 'null'
+
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+
+    Unauthorized:
+      description: 未认证（Token 无效或过期）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+
+    Forbidden:
+      description: 无权限（需要特定角色）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+
+  # ---------- 安全定义 ----------
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Token 认证，在请求头中携带 `Authorization: Bearer <token>`
+
+# 全局安全配置（默认需要 Bearer Token）
+security:
+  - BearerAuth: []

@@ -3,7 +3,7 @@ import UserHoverCard from '../UserHoverCard/UserHoverCard';
 import { useAuthStore } from '../../../store/authStore';
 
 interface UserDisplayProps {
-  userId: string;
+  userId: number;
   username: string;
   avatar: string;
   showHoverCard?: boolean;
@@ -20,9 +20,8 @@ const UserDisplay: React.FC<UserDisplayProps> = ({
   textClassName = '',
 }) => {
   const { user } = useAuthStore();
-  const currentUserId = user?.id || '1';
+  const currentUserId = user?.id || 0;
 
-  // 仅对非当前登录用户显示悬浮卡片
   const shouldShowHoverCard = showHoverCard && userId !== currentUserId;
 
   const content = (

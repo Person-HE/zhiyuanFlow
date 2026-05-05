@@ -2,8 +2,11 @@ import type { User } from '../../types/user';
 import type { Circle, CircleMemberWithCircleId } from '../../types/circle';
 import type { Post, Comment, Application } from '../../types/post';
 import type { ChatMessage, ChatRoom } from '../../types/chat';
-import type { Contact, PrivateMessage, Notification } from '../../types/message';
+import type { Contact, PrivateMessage } from '../../types/message';
 import type { MockDataModules } from '../../types/mock';
+import type { MockNotification } from '../data/notifications';
+import type { MockPost, MockComment, MockApplication } from '../data/posts';
+import type { MockCircle } from '../data/circles';
 import { mockUsers, mockAdmins, mockCurrentUser, mockUserRelations, getUserById, getUserByUsername, getUserRelations } from '../data/users';
 import { mockCircles, mockCircleMembers, getCircleById, getCirclesByType, getCircleMembers, getUserCircles } from '../data/circles';
 import { mockPosts, mockApplications, getPostById, getPostsByCircleId, getPostsByType, getPostComments, getPostApplications } from '../data/posts';
@@ -52,7 +55,7 @@ class MockDataCenter {
       chatMessages: mockChatMessages,
       contacts: mockContacts,
       privateMessages: mockPrivateMessages,
-      notifications: mockNotifications,
+      notifications: mockNotifications as any,
     };
   }
 
@@ -78,15 +81,15 @@ class MockDataCenter {
   }
 
   // 圈子相关
-  getCircles(): Circle[] {
+  getCircles(): MockCircle[] {
     return mockCircles;
   }
 
-  getCircleById(id: string): Circle | undefined {
+  getCircleById(id: string): MockCircle | undefined {
     return getCircleById(id);
   }
 
-  getCirclesByType(type: Circle['type']): Circle[] {
+  getCirclesByType(type: Circle['type']): MockCircle[] {
     return getCirclesByType(type);
   }
 
@@ -99,27 +102,27 @@ class MockDataCenter {
   }
 
   // 帖子相关
-  getPosts(): Post[] {
+  getPosts(): MockPost[] {
     return mockPosts;
   }
 
-  getPostById(id: string): Post | undefined {
+  getPostById(id: string): MockPost | undefined {
     return getPostById(id);
   }
 
-  getPostsByCircleId(circleId: string, sectionId?: string): Post[] {
+  getPostsByCircleId(circleId: string, sectionId?: string): MockPost[] {
     return getPostsByCircleId(circleId, sectionId);
   }
 
-  getPostsByType(type: Post['type']): Post[] {
+  getPostsByType(type: Post['type']): MockPost[] {
     return getPostsByType(type);
   }
 
-  getPostComments(postId: string): Comment[] {
+  getPostComments(postId: string): MockComment[] {
     return getPostComments(postId);
   }
 
-  getPostApplications(postId: string): Application[] {
+  getPostApplications(postId: string): MockApplication[] {
     return getPostApplications(postId);
   }
 
@@ -154,7 +157,7 @@ class MockDataCenter {
   }
 
   // 通知相关
-  getNotifications(): Notification[] {
+  getNotifications(): MockNotification[] {
     return getAllNotifications();
   }
 

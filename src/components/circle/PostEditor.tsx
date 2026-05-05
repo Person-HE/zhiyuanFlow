@@ -32,11 +32,14 @@ const PostEditor: React.FC<Props> = ({ circleId, circleType, onPublish, onCancel
       authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming',
       content,
       images: [],
-      likes: 0,
-      dislikes: 0,
-      hugs: 0,
-      comments: [],
+      likeCount: 0,
+      dislikeCount: 0,
+      commentCount: 0,
       isPinned: false,
+      isHot: false,
+      isAnonymous: postType === 'anonymous',
+      isLiked: false,
+      isDisliked: false,
       createdAt: new Date().toISOString(),
     };
 

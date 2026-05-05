@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
 import { userApi, uploadApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
-import { mockUsers, mockCircles } from '../../mock/data';
 import { useAuthStore } from '../../store/authStore';
-import type { Circle } from '../../types/circle';
-import type { User } from '../../types/user';
+import type { MyCircleVO } from '../../types/user';
+import type { ChangePasswordRequest, ChangeEmailRequest } from '../../types/user';
 import './Profile.css';
 
 type TabType = 'info' | 'circles';
@@ -15,7 +14,7 @@ type CircleFilter = 'all' | 'created' | 'joined';
 const Profile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('info');
   const [circleFilter, setCircleFilter] = useState<CircleFilter>('all');
-  const [myCircles, setMyCircles] = useState<Circle[]>([]);
+  const [myCircles, setMyCircles] = useState<MyCircleVO[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -23,50 +22,61 @@ const Profile: React.FC = () => {
   const { user: authUser, updateUser } = useAuthStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  
   const [formData, setFormData] = useState({
     username: '',
-    email: '',
     bio: '',
-    password: '',
+    tag: '',
   });
 
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [passwordForm, setPasswordForm] = useState<ChangePasswordRequest>({
+    oldPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [emailForm, setEmailForm] = useState<ChangeEmailRequest>({
+    newEmail: '',
+    verifyCode: '',
+    password: '',
+  });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+
   useEffect(() => {
-    const fetchUserData = async () => {
+    const fetchUserData = () => {
       setLoading(true);
-      const userData = await userApi.getUserProfile(authUser?.id);
-      setCurrentUser(userData);
-      setFormData({
-        username: userData.username,
-        email: userData.email || '',
-        bio: userData.bio || '',
-        password: '',
-      });
+      if (authUser) {
+        setFormData({
+          username: authUser.username,
+          bio: authUser.bio || '',
+          tag: authUser.tag || '',
+        });
+      }
       setLoading(false);
     };
     fetchUserData();
-  }, [authUser?.id]);
+  }, [authUser?.id, authUser?.username, authUser?.bio, authUser?.tag]);
 
   useEffect(() => {
     const fetchData = async () => {
       if (!authUser?.id) return;
       setLoading(true);
-      const circles = mockCircles.filter(c => 
-        c.ownerId === authUser.id || c.memberCount > 0
-      );
-      setMyCircles(circles);
-      setLoading(false);
+      try {
+        const result = await userApi.getMyCircles({ role: 'all' });
+        setMyCircles(result.list || []);
+      } catch (err) {
+        console.error('获取圈子失败:', err);
+        setMyCircles([]);
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchData();
   }, [authUser?.id]);
 
-  const filteredCircles = myCircles.filter(circle => {
-    if (circleFilter === 'created') return circle.ownerId === authUser?.id;
-    if (circleFilter === 'joined') return circle.ownerId !== authUser?.id;
-    return true;
-  });
+  const filteredCircles = myCircles;
 
   const handleLogout = () => {
     window.location.href = '/';
@@ -94,17 +104,16 @@ const Profile: React.FC = () => {
       const uploadResult = await uploadApi.uploadAvatar(file);
       
       const updatedUser = {
-        username: currentUser?.username || '',
-        bio: currentUser?.bio || '',
+        username: authUser?.username || '',
+        bio: authUser?.bio || '',
         avatar: uploadResult.url,
       };
       
-      await userApi.updateUserProfile(updatedUser, authUser?.id);
-      updateUser(updatedUser);
-      
-      if (currentUser) {
-        setCurrentUser({ ...currentUser, avatar: uploadResult.url });
-      }
+      await userApi.updateProfile({
+        username: authUser?.username || '',
+        bio: authUser?.bio || '',
+      });
+      updateUser({ avatar: uploadResult.url });
       
       success('头像更换成功');
     } catch (err) {
@@ -126,14 +135,17 @@ const Profile: React.FC = () => {
 
     try {
       setIsSaving(true);
-      await userApi.updateUserProfile({
+      await userApi.updateProfile({
         username: formData.username,
         bio: formData.bio,
-        email: formData.email,
-        ...(formData.password && { password: formData.password }),
-      }, authUser?.id);
+        tag: formData.tag,
+      });
+      updateUser({
+        username: formData.username,
+        bio: formData.bio,
+        tag: formData.tag,
+      });
       success('保存成功');
-      setFormData(prev => ({ ...prev, password: '' }));
     } catch (err) {
       console.error('保存失败:', err);
       error('保存失败，请重试');
@@ -142,26 +154,82 @@ const Profile: React.FC = () => {
     }
   };
 
+  const handleChangePassword = async () => {
+    if (!passwordForm.oldPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
+      error('请填写完整信息');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      error('两次输入的密码不一致');
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      error('密码长度不能少于6位');
+      return;
+    }
+
+    try {
+      setIsChangingPassword(true);
+      const result = await userApi.changePassword(passwordForm);
+      if (result.success) {
+        success(result.message);
+        setShowPasswordModal(false);
+        setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+      } else {
+        error(result.message);
+      }
+    } catch (err) {
+      console.error('修改密码失败:', err);
+      error('修改密码失败，请重试');
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  const handleChangeEmail = async () => {
+    if (!emailForm.newEmail || !emailForm.verifyCode || !emailForm.password) {
+      error('请填写完整信息');
+      return;
+    }
+
+    try {
+      setIsChangingEmail(true);
+      const result = await userApi.changeEmail(emailForm);
+      if (result.success) {
+        success(result.message);
+        setShowEmailModal(false);
+        setEmailForm({ newEmail: '', verifyCode: '', password: '' });
+      } else {
+        error(result.message);
+      }
+    } catch (err) {
+      console.error('修改邮箱失败:', err);
+      error('修改邮箱失败，请重试');
+    } finally {
+      setIsChangingEmail(false);
+    }
+  };
+
   return (
     <div className="profile-page">
       <Header />
       <main className="profile-main">
         <div className="profile-container">
-          {loading || !currentUser ? (
+          {loading || !authUser ? (
             <div className="loading-state">加载中...</div>
           ) : (
             <>
           {/* 顶部用户信息卡片 */}
           <div className="profile-header-card handdrawn-card">
             <div className="profile-header-avatar">
-              <img src={currentUser.avatar} alt={currentUser.username} />
+              <img src={authUser.avatar} alt={authUser.username} />
             </div>
             <div className="profile-header-info">
               <div className="profile-header-top">
-                <h2 className="profile-username">{currentUser.username}</h2>
-                <span className="profile-tag">{currentUser.tag}</span>
+                <h2 className="profile-username">{authUser.username}</h2>
+                <span className="profile-tag">{authUser.tag}</span>
               </div>
-              <p className="profile-bio">{currentUser.bio || '暂无个人简介'}</p>
+              <p className="profile-bio">{authUser.bio || '暂无个人简介'}</p>
             </div>
           </div>
 
@@ -196,7 +264,7 @@ const Profile: React.FC = () => {
                   <div className="form-group">
                     <label className="form-label">头像</label>
                     <div className="avatar-upload">
-                      <img src={currentUser.avatar} alt="" className="preview-avatar" />
+                      <img src={authUser.avatar} alt="" className="preview-avatar" />
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -226,32 +294,48 @@ const Profile: React.FC = () => {
 
                   <div className="form-group">
                     <label className="form-label">账号</label>
-                    <input 
-                      type="text" 
-                      className="form-input handdrawn-input" 
-                      defaultValue={currentUser.email}
-                      disabled
-                    />
+                    <div className="account-info-row">
+                      <input 
+                        type="text" 
+                        className="form-input handdrawn-input" 
+                        defaultValue={authUser.email}
+                        disabled
+                      />
+                      <button 
+                        className="change-btn"
+                        onClick={() => setShowEmailModal(true)}
+                      >
+                        修改邮箱
+                      </button>
+                    </div>
                   </div>
 
                   <div className="form-group">
                     <label className="form-label">密码</label>
-                    <input 
-                      type="password" 
-                      className="form-input handdrawn-input" 
-                      placeholder="留空则不修改"
-                      value={formData.password}
-                      onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                    />
+                    <div className="password-info-row">
+                      <input 
+                        type="password" 
+                        className="form-input handdrawn-input" 
+                        value="********"
+                        disabled
+                      />
+                      <button 
+                        className="change-btn"
+                        onClick={() => setShowPasswordModal(true)}
+                      >
+                        修改密码
+                      </button>
+                    </div>
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">邮箱</label>
+                    <label className="form-label">标签</label>
                     <input 
-                      type="email" 
+                      type="text" 
                       className="form-input handdrawn-input" 
-                      value={formData.email}
-                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      value={formData.tag}
+                      onChange={(e) => setFormData(prev => ({ ...prev, tag: e.target.value }))}
+                      placeholder="给自己添加一个标签"
                     />
                   </div>
 
@@ -307,19 +391,17 @@ const Profile: React.FC = () => {
                       <div className="loading-state">加载中...</div>
                     ) : filteredCircles.length > 0 ? (
                       filteredCircles.map(circle => (
-                        <Link 
-                          key={circle.id} 
-                          to={circle.ownerId === authUser?.id ? `/admin/circles/${circle.id}/data` : `/circles/${circle.id}`}
+                        <Link
+                          key={circle.circleId}
+                          to={`/circles/${circle.circleId}`}
                           className="circle-card-item handdrawn-card"
                         >
                           <div className="circle-card-main">
-                            <img src={circle.avatar} alt="" className="circle-card-avatar" />
+                            <img src={circle.coverImage || ''} alt="" className="circle-card-avatar" />
                             <div className="circle-card-info">
                               <div className="circle-card-title-row">
-                                <h4 className="circle-card-name">{circle.name}</h4>
-                                {circle.ownerId !== authUser?.id && (
-                                  <button className="join-btn-small">进入</button>
-                                )}
+                                <h4 className="circle-card-name">{circle.circleName}</h4>
+                                <button className="join-btn-small">进入</button>
                               </div>
                               <div className="circle-card-stats">
                                 <span className="stat-item">
@@ -332,15 +414,9 @@ const Profile: React.FC = () => {
                                 </span>
                               </div>
                               <div className="circle-card-tags">
-                                {circle.tags.slice(0, 2).map((tag, i) => (
-                                  <span key={i} className="tag-pill">{tag}</span>
-                                ))}
-                                <span className="type-pill">{circle.type}</span>
+                                <span className="type-pill">{circle.circleType}</span>
                               </div>
                             </div>
-                          </div>
-                          <div className="circle-card-desc">
-                            <p>{circle.description}</p>
                           </div>
                         </Link>
                       ))
@@ -358,6 +434,101 @@ const Profile: React.FC = () => {
           )}
         </div>
       </main>
+
+      {/* 修改密码弹窗 */}
+      {showPasswordModal && (
+        <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
+          <div className="modal-content handdrawn-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">修改密码</h3>
+            <div className="form-group">
+              <label className="form-label">旧密码</label>
+              <input 
+                type="password" 
+                className="form-input handdrawn-input" 
+                value={passwordForm.oldPassword}
+                onChange={(e) => setPasswordForm(prev => ({ ...prev, oldPassword: e.target.value }))}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">新密码</label>
+              <input 
+                type="password" 
+                className="form-input handdrawn-input" 
+                value={passwordForm.newPassword}
+                onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">确认新密码</label>
+              <input 
+                type="password" 
+                className="form-input handdrawn-input" 
+                value={passwordForm.confirmPassword}
+                onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="cancel-btn" onClick={() => setShowPasswordModal(false)}>取消</button>
+              <button 
+                className="confirm-btn handdrawn-btn primary"
+                onClick={handleChangePassword}
+                disabled={isChangingPassword}
+              >
+                {isChangingPassword ? '修改中...' : '确认修改'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 修改邮箱弹窗 */}
+      {showEmailModal && (
+        <div className="modal-overlay" onClick={() => setShowEmailModal(false)}>
+          <div className="modal-content handdrawn-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">修改邮箱</h3>
+            <div className="form-group">
+              <label className="form-label">新邮箱</label>
+              <input 
+                type="email" 
+                className="form-input handdrawn-input" 
+                value={emailForm.newEmail}
+                onChange={(e) => setEmailForm(prev => ({ ...prev, newEmail: e.target.value }))}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">验证码</label>
+              <div className="verify-code-row">
+                <input 
+                  type="text" 
+                  className="form-input handdrawn-input" 
+                  value={emailForm.verifyCode}
+                  onChange={(e) => setEmailForm(prev => ({ ...prev, verifyCode: e.target.value }))}
+                />
+                <button className="send-code-btn">发送验证码</button>
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">当前密码（验证身份）</label>
+              <input 
+                type="password" 
+                className="form-input handdrawn-input" 
+                value={emailForm.password}
+                onChange={(e) => setEmailForm(prev => ({ ...prev, password: e.target.value }))}
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="cancel-btn" onClick={() => setShowEmailModal(false)}>取消</button>
+              <button 
+                className="confirm-btn handdrawn-btn primary"
+                onClick={handleChangeEmail}
+                disabled={isChangingEmail}
+              >
+                {isChangingEmail ? '修改中...' : '确认修改'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { adminApi } from '../../../api';
+import { adminApi, circleApi } from '../../../api';
 import { useToast } from '../../../components/common/Toast/Toast';
 import ConfirmDialog from '../../../components/common/ConfirmDialog/ConfirmDialog';
-import type { Circle, PostSection, ChatSection } from '../../../types/circle';
+import type { Circle, Section, SectionVO } from '../../../types/circle';
 import '../Admin.css';
 
 interface OutletContext {
@@ -43,7 +43,6 @@ const getChatSectionTypes = (circleType: string) => {
       return [
         { value: 'exclusive', label: '圈主独占' },
         { value: 'public', label: '公开区' },
-        { value: 'vip', label: 'VIP专享' },
       ];
     case 'normal':
     case 'team':
@@ -55,8 +54,8 @@ const getChatSectionTypes = (circleType: string) => {
 const SectionManagement: React.FC = () => {
   const { circle } = useOutletContext<OutletContext>();
   const { success, error } = useToast();
-  const [postSections, setPostSections] = useState<PostSection[]>([]);
-  const [chatSections, setChatSections] = useState<ChatSection[]>([]);
+  const [postSections, setPostSections] = useState<SectionVO[]>([]);
+  const [chatSections, setChatSections] = useState<SectionVO[]>([]);
   const postSectionTypes = getPostSectionTypes(circle.type);
   const chatSectionTypes = getChatSectionTypes(circle.type);
   const [newPostSection, setNewPostSection] = useState({ name: '', type: postSectionTypes[0].value });
@@ -74,12 +73,9 @@ const SectionManagement: React.FC = () => {
     const fetchSections = async () => {
       try {
         setLoading(true);
-        const [postData, chatData] = await Promise.all([
-          adminApi.getPostSections(circle.id),
-          adminApi.getChatSections(circle.id),
-        ]);
-        setPostSections(postData);
-        setChatSections(chatData);
+        const data = await circleApi.getSections(circle.id);
+        setPostSections(data.postSections || []);
+        setChatSections(data.chatSections || []);
       } catch (err) {
         console.error('获取分区失败:', err);
       } finally {
@@ -102,7 +98,7 @@ const SectionManagement: React.FC = () => {
 
     try {
       setIsSubmittingPost(true);
-      const section = await adminApi.createPostSection(circle.id, newPostSection);
+      const section = await adminApi.createPostSection(circle.id, newPostSection.name);
       setPostSections(prev => [...prev, section]);
       setNewPostSection({ name: '', type: 'normal' });
       success('帖子分区创建成功');
@@ -126,7 +122,7 @@ const SectionManagement: React.FC = () => {
 
     try {
       setIsSubmittingChat(true);
-      const section = await adminApi.createChatSection(circle.id, newChatSection);
+      const section = await adminApi.createChatSection(circle.id, newChatSection.name);
       setChatSections(prev => [...prev, section]);
       setNewChatSection({ name: '', type: 'public' });
       success('聊天分区创建成功');
@@ -142,12 +138,11 @@ const SectionManagement: React.FC = () => {
     if (!deleteConfirm.id || !deleteConfirm.type) return;
 
     try {
+      await adminApi.deleteSection(deleteConfirm.id);
       if (deleteConfirm.type === 'post') {
-        await adminApi.deletePostSection(deleteConfirm.id);
         setPostSections(prev => prev.filter(s => s.id !== deleteConfirm.id));
         success('帖子分区删除成功');
       } else {
-        await adminApi.deleteChatSection(deleteConfirm.id);
         setChatSections(prev => prev.filter(s => s.id !== deleteConfirm.id));
         success('聊天分区删除成功');
       }

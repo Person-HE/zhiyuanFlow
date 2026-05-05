@@ -1,25 +1,28 @@
-export interface ChatMessage {
-  id: string;
-  roomId?: string;
-  sectionId: string;
-  senderId: string;
+export type ChatMessageType = 'text' | 'image' | 'file';
+
+export interface ChatMessageVO {
+  id: number;
+  circleId: number;
+  sectionId: number;
+  senderId: number;
   senderName: string;
   senderAvatar: string;
   content: string;
-  type: 'text' | 'image';
-  timestamp?: string;
-  createdAt?: string;
-  isAnonymous?: boolean;
-  expiresAt?: string;
+  type: ChatMessageType;
+  isAnonymous: boolean;
+  createdAt: string;
 }
 
-export interface ChatRoom {
-  id: string;
-  circleId: string;
-  sectionId: string;
+export interface ChatSectionVO {
+  id: number;
+  circleId: number;
   name: string;
-  type: 'public' | 'temp' | 'anonymous' | 'exclusive' | 'vip';
-  participants: string[];
-  lastMessage?: ChatMessage;
+  type: 'chat';
   createdAt: string;
+}
+
+export interface ChatMessageDTO {
+  sectionId: number;
+  content: string;
+  type?: ChatMessageType;
 }

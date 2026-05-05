@@ -11,19 +11,19 @@ interface Props {
 
 const HelpPostCard: React.FC<Props> = ({ post }) => {
   const [liked, setLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(post.likes);
+  const [likeCount, setLikeCount] = useState(post.likeCount);
 
   return (
     <div className="post-card handdrawn-card help">
       <div className="post-type-badge help-badge">求助</div>
 
       <div className="post-header">
-        <UserCard userId={post.authorId}>
-          <Avatar src={post.authorAvatar} alt={post.authorName} />
+        <UserCard userId={post.authorId || ''}>
+          <Avatar src={post.authorAvatar || ''} alt={post.authorName || '匿名用户'} />
         </UserCard>
         <div className="post-meta">
-          <UserCard userId={post.authorId}>
-            <span className="post-author">{post.authorName}</span>
+          <UserCard userId={post.authorId || ''}>
+            <span className="post-author">{post.authorName || '匿名用户'}</span>
           </UserCard>
           <span className="post-time">{format.relativeTime(post.createdAt)}</span>
         </div>
@@ -37,22 +37,8 @@ const HelpPostCard: React.FC<Props> = ({ post }) => {
         <button className={`action-btn ${liked ? 'active' : ''}`} onClick={() => setLiked(!liked)}>
           👍 {likeCount}
         </button>
-        <button className="action-btn">💬 {post.comments.length} 回复</button>
+        <button className="action-btn">💬 {post.commentCount} 回复</button>
       </div>
-
-      {post.comments.length > 0 && (
-        <div className="best-reply">
-          {post.comments.filter(c => c.isBestReply).map((comment) => (
-            <div key={comment.id} className="best-reply-item">
-              <span className="best-badge">✓ 最佳回复</span>
-              <div className="comment-content">
-                <span className="comment-author">{comment.authorName}</span>
-                <span className="comment-text">{comment.content}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

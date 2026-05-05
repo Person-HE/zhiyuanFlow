@@ -53,17 +53,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   clearExpiredMessages: (sectionId) => {
-    set((state) => {
-      const now = new Date().toISOString();
-      const filtered = (state.messages[sectionId] || []).filter(
-        (m) => !m.expiresAt || m.expiresAt > now
-      );
-      return {
-        messages: { ...state.messages, [sectionId]: filtered },
-        lastUpdated: Date.now(),
-        isStale: false,
-      };
-    });
+    // 由于 ChatMessage 类型已移除 expiresAt 字段，此功能暂时保留但不过滤消息
+    // 如需实现消息过期功能，请在 ChatMessage 类型中添加 expiresAt 字段
+    set((state) => ({
+      lastUpdated: Date.now(),
+      isStale: false,
+    }));
     dataManager.set(`chat:${sectionId}`, get().messages[sectionId] || []);
   },
 

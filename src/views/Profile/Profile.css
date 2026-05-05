@@ -552,3 +552,131 @@
     justify-content: center;
   }
 }
+
+/* 账号和密码行样式 */
+.account-info-row,
+.password-info-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.account-info-row .form-input,
+.password-info-row .form-input {
+  flex: 1;
+}
+
+.change-btn {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-warm);
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.change-btn:hover {
+  background: var(--color-primary);
+  color: white;
+}
+
+/* 弹窗样式 */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  width: 90%;
+  max-width: 400px;
+  padding: var(--spacing-xl);
+  background: var(--color-bg-white);
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--spacing-lg);
+  text-align: center;
+}
+
+.modal-content .form-group {
+  margin-bottom: var(--spacing-md);
+}
+
+.modal-content .form-label {
+  font-size: 14px;
+  color: var(--color-text);
+  margin-bottom: var(--spacing-xs);
+}
+
+.modal-content .form-input {
+  width: 100%;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+  border-top: 1px dashed var(--color-text);
+}
+
+.cancel-btn {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-white);
+  color: var(--color-text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancel-btn:hover {
+  background: var(--color-bg-warm);
+}
+
+.confirm-btn {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  font-size: 14px;
+}
+
+.verify-code-row {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.verify-code-row .form-input {
+  flex: 1;
+}
+
+.send-code-btn {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-warm);
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.send-code-btn:hover {
+  background: var(--color-primary);
+  color: white;
+}

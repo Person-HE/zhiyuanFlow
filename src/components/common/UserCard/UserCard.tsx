@@ -6,7 +6,7 @@ import type { UserBriefInfo } from '../../../types/user';
 import './UserCard.css';
 
 interface UserCardProps {
-  userId: string;
+  userId: number;
   children: React.ReactNode;
 }
 

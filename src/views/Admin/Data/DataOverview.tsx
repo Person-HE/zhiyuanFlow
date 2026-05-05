@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { adminApi } from '../../../api';
-import { mockMembers, mockUsers } from '../../../mock/data';
+import { adminApi, circleApi } from '../../../api';
 import ConfirmDialog from '../../../components/common/ConfirmDialog/ConfirmDialog';
 import type { Circle } from '../../../types/circle';
 import type { CircleStats } from '../../../types/circle';
@@ -38,19 +37,16 @@ const DataOverview: React.FC = () => {
         setLoading(true);
         const [statsData, membersData] = await Promise.all([
           adminApi.getCircleStats(circle.id),
-          adminApi.getMemberList(circle.id),
+          circleApi.getMembers(circle.id),
         ]);
         setStats(statsData);
-        
-        // 关联用户信息
-        const membersWithInfo = membersData.map(member => {
-          const user = mockUsers.find(u => u.id === member.userId);
-          return {
-            ...member,
-            username: user?.username || '未知用户',
-            avatar: user?.avatar || '',
-          };
-        });
+
+        // 直接使用 CircleMemberVO 中的用户信息
+        const membersWithInfo = membersData.list.map(member => ({
+          ...member,
+          username: member.username || '未知用户',
+          avatar: member.avatar || '',
+        }));
         setMembers(membersWithInfo);
       } catch (error) {
         console.error('获取数据失败:', error);
@@ -68,8 +64,8 @@ const DataOverview: React.FC = () => {
     try {
       setIsRemoving(true);
       const member = members.find(m => m.id === removeMemberConfirm.memberId);
-      if (member) {
-        await adminApi.removeMember(member.id || '');
+      if (member && member.id) {
+        await adminApi.removeMember(circle.id, member.id);
         setMembers(prev => prev.filter(m => m.id !== removeMemberConfirm.memberId));
       }
     } catch (error) {

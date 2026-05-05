@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { postApi } from '../../../api';
-import { mockUsers } from '../../../mock/data';
 import { useToast } from '../../../components/common/Toast/Toast';
 import ConfirmDialog from '../../../components/common/ConfirmDialog/ConfirmDialog';
 import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
@@ -33,8 +32,8 @@ const PostManagement: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await postApi.getPostsByCircleId(circle.id);
-        setPosts(data);
+        const result = await postApi.getPosts({ circleId: circle.id });
+        setPosts(result.list);
       } catch (err) {
         console.error('获取帖子失败:', err);
         setError('加载帖子失败，请稍后重试');
@@ -45,10 +44,6 @@ const PostManagement: React.FC = () => {
 
     fetchPosts();
   }, [circle.id]);
-
-  const getUserInfo = (userId: string) => {
-    return mockUsers.find(u => u.id === userId) || { username: '未知用户', avatar: '', tag: '' };
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('zh-CN', {
@@ -152,8 +147,8 @@ const PostManagement: React.FC = () => {
                   <td>
                     <span className="anonymous-user">匿名用户</span>
                   </td>
-                  <td>{post.hugs || 0}</td>
-                  <td>{post.comments?.length || 0}</td>
+                  <td>{post.likeCount || 0}</td>
+                  <td>{post.commentCount || 0}</td>
                   <td>{formatDate(post.createdAt)}</td>
                   <td>
                     <button
@@ -185,7 +180,6 @@ const PostManagement: React.FC = () => {
             </thead>
             <tbody>
               {paginatedPosts.map((post) => {
-                const user = getUserInfo(post.authorId);
                 return (
                   <tr key={post.id}>
                     <td className="post-content-cell">
@@ -197,11 +191,11 @@ const PostManagement: React.FC = () => {
                       </div>
                     </td>
                     <td>
-                      <UserHoverCard userId={post.authorId}>
-                        <span className="table-username">{user.username}</span>
+                      <UserHoverCard userId={post.authorId!}>
+                        <span className="table-username">{post.authorName}</span>
                       </UserHoverCard>
                     </td>
-                    <td>{post.comments?.length || 0}</td>
+                    <td>{post.commentCount || 0}</td>
                     <td>{post.type === 'help' ? '求助' : post.type === 'recruit' ? '招募' : '普通'}</td>
                     <td>{formatDate(post.createdAt)}</td>
                     <td>
@@ -238,7 +232,6 @@ const PostManagement: React.FC = () => {
             </thead>
             <tbody>
               {paginatedPosts.map((post) => {
-                const user = getUserInfo(post.authorId);
                 return (
                   <tr key={post.id}>
                     <td className="post-content-cell">
@@ -250,13 +243,13 @@ const PostManagement: React.FC = () => {
                       </div>
                     </td>
                     <td>
-                      <UserHoverCard userId={post.authorId}>
-                        <span className="table-username">{user.username}</span>
+                      <UserHoverCard userId={post.authorId!}>
+                        <span className="table-username">{post.authorName}</span>
                       </UserHoverCard>
                     </td>
-                    <td>{post.likes || 0}</td>
-                    <td>{post.dislikes || 0}</td>
-                    <td>{post.comments?.length || 0}</td>
+                    <td>{post.likeCount || 0}</td>
+                    <td>{post.dislikeCount || 0}</td>
+                    <td>{post.commentCount || 0}</td>
                     <td>{formatDate(post.createdAt)}</td>
                     <td>
                       <button

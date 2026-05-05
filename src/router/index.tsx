@@ -13,8 +13,6 @@ import ReviewSection from '../views/CircleDetail/Review/ReviewSection';
 import DirectMessage from '../views/DirectMessage/DirectMessage';
 import Notification from '../views/Notification/Notification';
 import Profile from '../views/Profile/Profile';
-import ProfileInfo from '../views/Profile/ProfileInfo';
-import MyCircles from '../views/Profile/MyCircles';
 import AdminDashboard from '../views/Admin/AdminDashboard';
 import DataOverview from '../views/Admin/Data/DataOverview';
 import PostManagement from '../views/Admin/Posts/PostManagement';
@@ -72,11 +70,6 @@ export const router = createBrowserRouter([
   {
     path: '/profile',
     element: <ProtectedRoute><Profile /></ProtectedRoute>,
-    children: [
-      { index: true, element: <Navigate to="info" replace /> },
-      { path: 'info', element: <ProfileInfo /> },
-      { path: 'circles', element: <MyCircles /> },
-    ],
   },
   {
     path: '/admin/circles/:circleId',

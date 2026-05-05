@@ -7,7 +7,7 @@ import './Auth.css';
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuthStore();
-  const [account, setAccount] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -17,11 +17,11 @@ const Login: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await authApi.login({ account, password });
+      const response = await authApi.login({ email, password });
       login(response.user, response.token);
       navigate('/');
     } catch (err: any) {
-      setError(err.response?.data?.message || '登录失败，请检查账号和密码');
+      setError(err.response?.data?.message || '登录失败，请检查邮箱和密码');
     } finally {
       setLoading(false);
     }
@@ -39,13 +39,13 @@ const Login: React.FC = () => {
           {error && <div className="auth-error">{error}</div>}
 
           <div className="form-group">
-            <label className="form-label">账号</label>
+            <label className="form-label">邮箱</label>
             <input
-              type="text"
+              type="email"
               className="handdrawn-input"
-              value={account}
-              onChange={(e) => setAccount(e.target.value)}
-              placeholder="请输入账号"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="请输入邮箱"
               required
             />
           </div>

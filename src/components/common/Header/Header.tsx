@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { mockCircles, mockUsers } from '../../../mock/data';
+import { useAuthStore } from '../../../store/authStore';
 import './Header.css';
 
 const Header: React.FC = () => {
   const location = useLocation();
-  const [managedCircleId, setManagedCircleId] = useState<string>('');
-  const currentUser = mockUsers[0]; // 当前登录用户
+  const { user } = useAuthStore();
+  const [managedCircleId, setManagedCircleId] = useState<number>(0);
+
+  const currentUser = user;
 
   useEffect(() => {
-    // 获取当前用户创建的圈子作为管理入口
-    const myCircle = mockCircles.find(c => c.ownerId === currentUser.id);
-    if (myCircle) {
-      setManagedCircleId(myCircle.id);
+    if (currentUser?.id) {
+      setManagedCircleId(0);
     }
-  }, [currentUser.id]);
+  }, [currentUser?.id]);
 
   // 判断当前页面
   const isAdminPage = location.pathname.includes('/admin/');
@@ -43,7 +43,7 @@ const Header: React.FC = () => {
               圈子广场
             </Link>
             <Link 
-              to={managedCircleId ? `/admin/circles/${managedCircleId}/data` : '/circles'}
+              to={managedCircleId > 0 ? `/admin/circles/${managedCircleId}/data` : '/circles'}
               className={`nav-link ${isAdminPage ? 'active' : ''}`}
             >
               圈子管理
@@ -70,9 +70,12 @@ const Header: React.FC = () => {
           {/* 用户头像和用户名 - 不显示悬浮卡片 */}
           <Link to="/profile" className="user-info">
             <div className="user-avatar-small">
-              <img src={currentUser.avatar} alt={currentUser.username} />
+              <img 
+                src={currentUser?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'} 
+                alt={currentUser?.username || '用户'} 
+              />
             </div>
-            <span className="username">{currentUser.username}</span>
+            <span className="username">{currentUser?.username || '未登录'}</span>
           </Link>
         </div>
       </div>

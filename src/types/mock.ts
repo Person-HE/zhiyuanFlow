@@ -1,8 +1,10 @@
 import type { User } from '../types/user';
-import type { Circle, CircleMemberWithCircleId, CircleStats, PostSection, ChatSection, Announcement } from '../types/circle';
-import type { Post, Comment, Application } from '../types/post';
-import type { ChatMessage } from '../types/chat';
-import type { Contact, PrivateMessage, Notification } from '../types/message';
+import type { Circle, CircleMemberWithCircleId, CircleStats } from '../types/circle';
+import type { PostVO, PostDetailVO } from '../types/post';
+import type { ChatMessageVO } from '../types/chat';
+import type { MessageContactVO, PrivateMessageVO } from '../types/message';
+import type { CommentVO } from '../types/comment';
+import type { NotificationVO } from '../types/notification';
 
 // ============================================
 // 统一API响应格式
@@ -48,13 +50,13 @@ export interface MockDataModules {
   users: User[];
   circles: Circle[];
   circleMembers: CircleMemberWithCircleId[];
-  posts: Post[];
-  comments: Comment[];
-  applications: Application[];
-  chatMessages: ChatMessage[];
-  contacts: Contact[];
-  privateMessages: PrivateMessage[];
-  notifications: Notification[];
+  posts: PostVO[];
+  comments: CommentVO[];
+  applications: PostDetailVO[];
+  chatMessages: ChatMessageVO[];
+  contacts: MessageContactVO[];
+  privateMessages: PrivateMessageVO[];
+  notifications: NotificationVO[];
 }
 
 // ============================================
@@ -92,15 +94,15 @@ export interface MessageGeneratorOptions {
 export interface NormalFlowData {
   users: User[];
   circles: Circle[];
-  posts: Post[];
-  chatMessages: ChatMessage[];
-  privateMessages: PrivateMessage[];
+  posts: PostVO[];
+  chatMessages: ChatMessageVO[];
+  privateMessages: PrivateMessageVO[];
 }
 
 export interface EdgeCaseData {
-  emptyPosts: Post[];
-  longContentPosts: Post[];
-  specialCharPosts: Post[];
+  emptyPosts: PostVO[];
+  longContentPosts: PostVO[];
+  specialCharPosts: PostVO[];
 }
 
 export interface PermissionTestData {

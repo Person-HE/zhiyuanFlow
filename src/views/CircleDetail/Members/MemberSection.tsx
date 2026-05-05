@@ -1,39 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { mockMembers, mockUsers } from '../../../mock/data';
+import { circleApi } from '../../../api';
 import { useAuthStore } from '../../../store/authStore';
 import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
-import type { Circle } from '../../../types/circle';
+import type { Circle, CircleMemberVO } from '../../../types/circle';
 import './Members.css';
 
 interface OutletContext {
   circle: Circle;
 }
 
-interface MemberWithUser {
-  id: string;
-  circleId: string;
-  userId: string;
-  username: string;
-  avatar: string;
-  contribution: number;
-  role: string;
-  joinedAt: string;
-}
-
 const MemberSection: React.FC = () => {
   const { circle } = useOutletContext<OutletContext>();
   const { user } = useAuthStore();
-  const [members, setMembers] = useState<MemberWithUser[]>([]);
+  const [members, setMembers] = useState<CircleMemberVO[]>([]);
   const [loading, setLoading] = useState(true);
 
   const currentUserId = user?.id || '1';
 
   useEffect(() => {
     // 获取圈子成员
-    const circleMembers = mockMembers.filter(m => m.circleId === circle.id);
-    setMembers(circleMembers);
-    setLoading(false);
+    const fetchMembers = async () => {
+      try {
+        setLoading(true);
+        const result = await circleApi.getMembers(circle.id);
+        setMembers(result.list || []);
+      } catch (err) {
+        console.error('获取圈子成员失败:', err);
+        setMembers([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMembers();
   }, [circle.id]);
 
   // 获取角色显示文本

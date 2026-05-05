@@ -68,7 +68,7 @@ const ProfileInfo: React.FC = () => {
             avatar: uploadResult.url,
           };
           
-          await userApi.updateUserProfile(updatedUser);
+          await userApi.updateProfile(updatedUser);
           updateUser(updatedUser);
           setAvatarPreview(null);
           setAvatarFile(null);
@@ -125,7 +125,7 @@ const ProfileInfo: React.FC = () => {
         avatar: avatarUrl,
       };
       
-      await userApi.updateUserProfile(updatedUser);
+      await userApi.updateProfile(updatedUser);
       updateUser(updatedUser);
       setIsEditing(false);
       setAvatarPreview(null);

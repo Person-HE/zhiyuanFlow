@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { mockUsers, mockCircles, mockMembers } from '../../../mock/data';
-import type { User } from '../../../types/user';
+import { userApi } from '../../../api';
+import type { UserBriefInfo, CircleMembership } from '../../../types/user';
 import './UserHoverCard.css';
 
 interface UserHoverCardProps {
@@ -10,45 +10,32 @@ interface UserHoverCardProps {
   children: React.ReactNode;
 }
 
-interface CircleMembership {
-  circleId: string;
-  circleName: string;
-  circleType: string;
-  role: string;
-  contribution: number;
-}
-
-interface HoverCardData {
-  user: User;
-  memberships: CircleMembership[];
-}
-
 const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
   const [isVisible, setIsVisible] = useState(false);
-  const [cardData, setCardData] = useState<HoverCardData | null>(null);
+  const [cardData, setCardData] = useState<UserBriefInfo | null>(null);
+  const [loading, setLoading] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLDivElement>(null);
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const user = mockUsers.find(u => u.id === userId);
-    if (user) {
-      const userMemberships = mockMembers
-        .filter(m => m.userId === userId)
-        .map(m => {
-          const circle = mockCircles.find(c => c.id === m.circleId);
-          return {
-            circleId: m.circleId,
-            circleName: circle?.name || '未知圈子',
-            circleType: circle?.type || 'normal',
-            role: m.role,
-            contribution: m.contribution,
-          };
-        });
-
-      setCardData({ user, memberships: userMemberships });
+  const fetchUserData = useCallback(async () => {
+    if (cardData) return;
+    setLoading(true);
+    try {
+      const data = await userApi.getUserBriefInfo(userId);
+      setCardData(data);
+    } catch (error) {
+      console.error('获取用户信息失败:', error);
+    } finally {
+      setLoading(false);
     }
-  }, [userId]);
+  }, [userId, cardData]);
+
+  useEffect(() => {
+    if (isVisible && !cardData && !loading) {
+      fetchUserData();
+    }
+  }, [isVisible, cardData, loading, fetchUserData]);
 
   const calculatePosition = useCallback(() => {
     if (!triggerRef.current) return;
@@ -161,9 +148,8 @@ const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
 
   if (!cardData) return <>{children}</>;
 
-  const { user, memberships } = cardData;
-  const displayMemberships = memberships.slice(0, 2);
-  const remainingCount = memberships.length > 2 ? memberships.length - 2 : 0;
+  const displayMemberships = cardData.memberships.slice(0, 2);
+  const remainingCount = cardData.memberships.length > 2 ? cardData.memberships.length - 2 : 0;
 
   const getRoleText = (role: string, circleType: string) => {
     if (circleType === 'business') {
@@ -193,18 +179,18 @@ const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
       <div className="user-hover-card handdrawn-card">
         <div className="hover-card-header">
           <img
-            src={user.avatar}
-            alt={user.username}
+            src={cardData.avatar}
+            alt={cardData.username}
             className="hover-avatar"
           />
           <div className="hover-user-info">
-            <h4 className="hover-username">{user.username}</h4>
-            <span className="hover-user-tag">{user.tag || '普通用户'}</span>
+            <h4 className="hover-username">{cardData.username}</h4>
+            <span className="hover-user-tag">{cardData.tag || '普通用户'}</span>
           </div>
         </div>
 
         <div className="hover-bio-section">
-          <p className="hover-bio-text">{user.bio || '这个人很懒，还没有写简介~'}</p>
+          <p className="hover-bio-text">{cardData.bio || '这个人很懒，还没有写简介~'}</p>
         </div>
 
         <div className="hover-circles-section">
@@ -227,7 +213,7 @@ const UserHoverCard: React.FC<UserHoverCardProps> = ({ userId, children }) => {
 
         <div className="hover-actions">
           <Link
-            to={`/messages?userId=${user.id}`}
+            to={`/messages?userId=${cardData.id}`}
             className="hover-btn hover-btn-primary"
             onClick={() => setIsVisible(false)}
           >

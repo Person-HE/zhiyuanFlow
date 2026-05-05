@@ -4,7 +4,7 @@ import Header from '../../components/common/Header/Header';
 import { circleApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
-import type { Circle } from '../../types/circle';
+import type { Circle, CircleDetailVO, Section } from '../../types/circle';
 import './CircleDetail.css';
 
 const CircleDetail: React.FC = () => {
@@ -12,21 +12,29 @@ const CircleDetail: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { success, error } = useToast();
-  const [circle, setCircle] = useState<Circle | null>(null);
+  const [circle, setCircle] = useState<CircleDetailVO | null>(null);
   const [loading, setLoading] = useState(true);
   const [isJoining, setIsJoining] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isJoined, setIsJoined] = useState(false);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [activeSection, setActiveSection] = useState<{ type: 'posts' | 'chat'; id?: string }>({ type: 'posts' });
+  const [sections, setSections] = useState<{ postSections: Section[]; chatSections: Section[] }>({ postSections: [], chatSections: [] });
 
   useEffect(() => {
     const fetchCircle = async () => {
       if (!circleId) return;
       try {
         setLoading(true);
-        const data = await circleApi.getCircleDetail(circleId);
+        const data = await circleApi.getCircleById(circleId);
         setCircle(data);
+        // 获取分区信息
+        try {
+          const sectionsData = await circleApi.getSections(circleId);
+          setSections(sectionsData);
+        } catch (sectionsErr) {
+          console.error('获取分区失败:', sectionsErr);
+        }
       } catch (err) {
         console.error('获取圈子详情失败:', err);
       } finally {
@@ -144,8 +152,8 @@ const CircleDetail: React.FC = () => {
 
   const isChatActive = activeSection.type === 'chat' || location.pathname.includes('/chat/');
   const isPostsActive = activeSection.type === 'posts' || location.pathname.includes('/posts/');
-  const chatSubSections = circle?.chatSections || [];
-  const postSubSections = circle?.postSections || [];
+  const chatSubSections = sections.chatSections || [];
+  const postSubSections = sections.postSections || [];
 
   const isSubSectionActive = (sectionId: string, type: 'posts' | 'chat') => {
     return activeSection.type === type && activeSection.id === sectionId;
@@ -172,7 +180,7 @@ const CircleDetail: React.FC = () => {
           <aside className="circle-sidebar">
             <div className="circle-info-card handdrawn-card">
               <div className="circle-info-header">
-                <img src={circle.avatar} alt={circle.name} className="circle-avatar" />
+                <img src={circle.coverImage} alt={circle.name} className="circle-avatar" />
                 <div className="circle-info-text">
                   <h2 className="circle-name">{circle.name}</h2>
                   <div className="circle-stats">
@@ -251,7 +259,6 @@ const CircleDetail: React.FC = () => {
                           temp: '临时',
                           anonymous: '匿名',
                           exclusive: '圈主独占',
-                          vip: 'VIP专享',
                         };
                         return (
                           <button

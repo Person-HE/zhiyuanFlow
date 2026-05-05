@@ -101,7 +101,6 @@ export const ChatSectionTypeMap = {
       'temp': 1,
       'anonymous': 2,
       'exclusive': 3,
-      'vip': 4
     };
     return map[type] ?? 0;
   },
@@ -111,7 +110,6 @@ export const ChatSectionTypeMap = {
       1: 'temp',
       2: 'anonymous',
       3: 'exclusive',
-      4: 'vip'
     };
     return map[type] ?? 'public';
   }

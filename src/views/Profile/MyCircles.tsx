@@ -1,34 +1,63 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { mockCircles } from '../../mock/data';
+import { userApi } from '../../api';
 import Avatar from '../../components/common/Avatar/Avatar';
+import type { MyCircleVO } from '../../types/user';
 import './Profile.css';
 
 const MyCircles: React.FC = () => {
-  const myCreatedCircles = mockCircles.filter((c) => c.ownerId === '1');
-  const myJoinedCircles = mockCircles.filter((c) => c.ownerId !== '1');
+  const [createdCircles, setCreatedCircles] = useState<MyCircleVO[]>([]);
+  const [joinedCircles, setJoinedCircles] = useState<MyCircleVO[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMyCircles = async () => {
+      try {
+        setLoading(true);
+        const result = await userApi.getMyCircles({ role: 'all' });
+        const circles = result.list || [];
+        // 根据角色区分：owner/admin 为创建的，member 为加入的
+        setCreatedCircles(circles.filter(c => c.role === 'owner' || c.role === 'admin'));
+        setJoinedCircles(circles.filter(c => c.role === 'member'));
+      } catch (err) {
+        console.error('获取我的圈子失败:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMyCircles();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="my-circles-section">
+        <div className="loading-state">加载中...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="my-circles-section">
       <div className="circles-category">
         <h3 className="category-title">我创建的圈子</h3>
-        {myCreatedCircles.length > 0 ? (
+        {createdCircles.length > 0 ? (
           <div className="circles-grid">
-            {myCreatedCircles.map((circle) => (
+            {createdCircles.map((circle) => (
               <Link
-                to={`/circles/${circle.id}`}
-                key={circle.id}
+                to={`/circles/${circle.circleId}`}
+                key={circle.circleId}
                 className="my-circle-card handdrawn-card"
               >
-                <Avatar src={circle.avatar} alt={circle.name} size="medium" />
+                <Avatar src={circle.coverImage || ''} alt={circle.circleName} size="medium" />
                 <div className="circle-info">
-                  <h4 className="circle-name">{circle.name}</h4>
+                  <h4 className="circle-name">{circle.circleName}</h4>
                   <p className="circle-stats">
                     {circle.memberCount} 成员 · {circle.postCount} 帖子
                   </p>
                 </div>
                 <Link
-                  to={`/admin/circles/${circle.id}/data`}
+                  to={`/admin/circles/${circle.circleId}/data`}
                   className="manage-btn handdrawn-btn"
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -44,17 +73,17 @@ const MyCircles: React.FC = () => {
 
       <div className="circles-category">
         <h3 className="category-title">我加入的圈子</h3>
-        {myJoinedCircles.length > 0 ? (
+        {joinedCircles.length > 0 ? (
           <div className="circles-grid">
-            {myJoinedCircles.map((circle) => (
+            {joinedCircles.map((circle) => (
               <Link
-                to={`/circles/${circle.id}`}
-                key={circle.id}
+                to={`/circles/${circle.circleId}`}
+                key={circle.circleId}
                 className="my-circle-card handdrawn-card"
               >
-                <Avatar src={circle.avatar} alt={circle.name} size="medium" />
+                <Avatar src={circle.coverImage || ''} alt={circle.circleName} size="medium" />
                 <div className="circle-info">
-                  <h4 className="circle-name">{circle.name}</h4>
+                  <h4 className="circle-name">{circle.circleName}</h4>
                   <p className="circle-stats">
                     {circle.memberCount} 成员 · {circle.postCount} 帖子
                   </p>

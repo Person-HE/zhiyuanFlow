@@ -1,15 +1,39 @@
-import type { Circle, CircleMemberWithCircleId, CircleStats, PostSection, ChatSection } from '../../types/circle';
+import type { Circle, CircleMemberWithCircleId, CircleStats } from '../../types/circle';
+import type { Section } from '../../types/circle';
 
 // ============================================
 // 圈子数据模块
 // 包含：四种圈子类型（普通/情感/组队/商业）
 // ============================================
 
-export const mockCircles: Circle[] = [
+// Mock专用的Circle类型 - 扩展了基础Circle类型
+export interface MockCircle extends Circle {
+  avatar: string;
+  ownerId: string;
+  postSections: MockPostSection[];
+  chatSections: MockChatSection[];
+}
+
+// Mock专用的帖子分区类型
+export interface MockPostSection {
+  id: string;
+  name: string;
+  type: 'normal' | 'anonymous' | 'help' | 'recruit';
+}
+
+// Mock专用的聊天分区类型
+export interface MockChatSection {
+  id: string;
+  name: string;
+  type: 'public' | 'temp' | 'anonymous' | 'exclusive';
+}
+
+export const mockCircles: MockCircle[] = [
   // 普通圈子 - 设计交流
   {
     id: '1',
     name: '设计交流圈',
+    coverImage: 'https://api.dicebear.com/7.x/identicon/svg?seed=design',
     avatar: 'https://api.dicebear.com/7.x/identicon/svg?seed=design',
     description: '设计师交流平台，分享设计心得与灵感',
     type: 'normal',
@@ -32,6 +56,7 @@ export const mockCircles: Circle[] = [
   {
     id: '2',
     name: '前端技术栈',
+    coverImage: 'https://api.dicebear.com/7.x/identicon/svg?seed=frontend',
     avatar: 'https://api.dicebear.com/7.x/identicon/svg?seed=frontend',
     description: '前端开发技术交流，React/Vue/Angular',
     type: 'normal',
@@ -52,6 +77,7 @@ export const mockCircles: Circle[] = [
   {
     id: '3',
     name: '情感树洞',
+    coverImage: 'https://api.dicebear.com/7.x/identicon/svg?seed=emotion',
     avatar: 'https://api.dicebear.com/7.x/identicon/svg?seed=emotion',
     description: '匿名倾诉，情感宣泄，温暖的抱抱',
     type: 'emotion',
@@ -74,6 +100,7 @@ export const mockCircles: Circle[] = [
   {
     id: '4',
     name: '组队学习',
+    coverImage: 'https://api.dicebear.com/7.x/identicon/svg?seed=team',
     avatar: 'https://api.dicebear.com/7.x/identicon/svg?seed=team',
     description: '一起组队学习，共同进步，求助与招募',
     type: 'team',
@@ -96,6 +123,7 @@ export const mockCircles: Circle[] = [
   {
     id: '5',
     name: 'VIP商业圈',
+    coverImage: 'https://api.dicebear.com/7.x/identicon/svg?seed=business',
     avatar: 'https://api.dicebear.com/7.x/identicon/svg?seed=business',
     description: '商业知识分享，VIP专属社群',
     type: 'business',
@@ -109,7 +137,6 @@ export const mockCircles: Circle[] = [
     chatSections: [
       { id: 'c9', name: '圈主独占', type: 'exclusive' },
       { id: 'c10', name: '公开区', type: 'public' },
-      { id: 'c11', name: 'VIP专享', type: 'vip' },
     ],
     createdAt: '2024-01-20T00:00:00Z',
     ownerId: '4',
@@ -141,17 +168,17 @@ export const mockCircleMembers: CircleMemberWithCircleId[] = [
   { id: 'cm17', circleId: '4', userId: '4', username: '李四', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi', tag: '产品经理', role: 'member', contribution: 40, joinedAt: '2024-01-18T00:00:00Z' },
   // VIP商业圈成员
   { id: 'cm18', circleId: '5', userId: '4', username: '李四', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi', tag: '产品经理', role: 'owner', contribution: 100, joinedAt: '2024-01-20T00:00:00Z' },
-  { id: 'cm19', circleId: '5', userId: '1', username: '小明', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming', tag: '设计师', role: 'vip', contribution: 90, joinedAt: '2024-01-21T00:00:00Z' },
+  { id: 'cm19', circleId: '5', userId: '1', username: '小明', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming', tag: '设计师', role: 'admin', contribution: 90, joinedAt: '2024-01-21T00:00:00Z' },
   { id: 'cm20', circleId: '5', userId: '8', username: '孙八', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sunba', tag: '测试工程师', role: 'member', contribution: 50, joinedAt: '2024-01-22T00:00:00Z' },
 ];
 
 // 根据ID获取圈子
-export function getCircleById(id: string): Circle | undefined {
+export function getCircleById(id: string): MockCircle | undefined {
   return mockCircles.find(c => c.id === id);
 }
 
 // 根据类型获取圈子
-export function getCirclesByType(type: Circle['type']): Circle[] {
+export function getCirclesByType(type: MockCircle['type']): MockCircle[] {
   return mockCircles.filter(c => c.type === type);
 }
 
@@ -166,13 +193,13 @@ export function getUserCircles(userId: string): CircleMemberWithCircleId[] {
 }
 
 // 获取圈子的帖子分区
-export function getCirclePostSections(circleId: string): PostSection[] {
+export function getCirclePostSections(circleId: string): MockPostSection[] {
   const circle = getCircleById(circleId);
   return circle?.postSections || [];
 }
 
 // 获取圈子的聊天分区
-export function getCircleChatSections(circleId: string): ChatSection[] {
+export function getCircleChatSections(circleId: string): MockChatSection[] {
   const circle = getCircleById(circleId);
   return circle?.chatSections || [];
 }

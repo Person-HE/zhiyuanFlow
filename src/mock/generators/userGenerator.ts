@@ -65,10 +65,11 @@ export class UserGenerator {
       const user: User = {
         id,
         username: `用户${i + 1}`,
+        email: `${id}@example.com`,
+        status: role === 'owner' ? 'normal' : 'normal',
         avatar: withAvatar ? generateAvatar(seed) : '',
         tag: tags[i % tags.length],
         bio: withBio ? bios[i % bios.length] : '',
-        email: `${id}@example.com`,
         createdAt: generateRandomDate(),
       };
 

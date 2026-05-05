@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { adminApi } from '../../../api';
 import type { Announcement } from '../../../types/circle';
 import type { Circle } from '../../../types/circle';
 import './Announcements.css';
@@ -18,7 +17,9 @@ const AnnouncementSection: React.FC = () => {
     const fetchAnnouncements = async () => {
       try {
         setLoading(true);
-        const data = await adminApi.getAnnouncements(circle.id);
+        // 注意：新API中没有 getAnnouncements 方法，暂时使用空数组
+        // 实际应该从圈子详情或其他方式获取公告
+        const data: Announcement[] = [];
         // 按置顶状态和时间排序
         const sorted = data.sort((a, b) => {
           if (a.isPinned && !b.isPinned) return -1;

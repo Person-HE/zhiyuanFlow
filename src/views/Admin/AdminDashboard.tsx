@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useParams, useLocation, useNavigate } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
-import { circleApi, adminApi } from '../../api';
-import { mockCircles } from '../../mock/data';
+import { circleApi, adminApi, userApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
-import type { Circle } from '../../types/circle';
+import type { Circle, CircleDetailVO } from '../../types/circle';
 import './Admin.css';
 
 const AdminDashboard: React.FC = () => {
@@ -13,22 +12,41 @@ const AdminDashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { success, error: showError } = useToast();
-  const [circle, setCircle] = useState<Circle | null>(null);
+  const [circle, setCircle] = useState<CircleDetailVO | null>(null);
   const [myCircles, setMyCircles] = useState<Circle[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    // 获取用户创建的所有圈子（模拟）
-    const userCircles = mockCircles.filter(c => c.ownerId === '1');
-    setMyCircles(userCircles);
+    // 获取用户管理的圈子列表
+    const fetchMyCircles = async () => {
+      try {
+        const circlesData = await userApi.getMyCircles({ role: 'created' });
+        // 将 MyCircleVO 转换为 Circle 类型
+        const userCircles: Circle[] = circlesData.list.map(c => ({
+          id: c.circleId,
+          name: c.circleName,
+          coverImage: c.coverImage,
+          type: c.circleType,
+          tags: [],
+          memberCount: c.memberCount,
+          postCount: c.postCount,
+          createdAt: c.joinedAt,
+        }));
+        setMyCircles(userCircles);
+      } catch (error) {
+        console.error('获取我的圈子失败:', error);
+      }
+    };
+
+    fetchMyCircles();
 
     const fetchCircle = async () => {
       if (!circleId) return;
       try {
         setLoading(true);
-        const data = await circleApi.getCircleDetail(circleId);
+        const data = await circleApi.getCircleById(circleId);
         setCircle(data);
       } catch (error) {
         console.error('获取圈子信息失败:', error);
@@ -64,7 +82,7 @@ const AdminDashboard: React.FC = () => {
     
     try {
       setIsDeleting(true);
-      await adminApi.deleteCircle(circleId);
+      await circleApi.deleteCircle(circleId);
       success('圈子已删除');
       navigate('/circles');
     } catch (err) {
@@ -128,7 +146,7 @@ const AdminDashboard: React.FC = () => {
                   className={`admin-circle-item ${c.id === circleId ? 'active' : ''}`}
                   onClick={() => navigate(`/admin/circles/${c.id}`)}
                 >
-                  <img src={c.avatar} alt={c.name} className="admin-circle-item-avatar" />
+                  <img src={c.coverImage} alt={c.name} className="admin-circle-item-avatar" />
                   <div className="admin-circle-item-info">
                     <span className="admin-circle-item-name">{c.name}</span>
                     <span className="admin-circle-item-type">{getCircleTypeText(c.type)}</span>
@@ -140,7 +158,7 @@ const AdminDashboard: React.FC = () => {
             {/* 当前圈子信息 */}
             <div className="admin-circle-info handdrawn-card">
               <img
-                src={circle.avatar}
+                src={circle.coverImage}
                 alt={circle.name}
                 className="admin-circle-avatar"
               />

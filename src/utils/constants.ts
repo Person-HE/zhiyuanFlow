@@ -30,7 +30,6 @@ export const CHAT_SECTION_TYPES = {
   PUBLIC: 'public',
   TEMP: 'temp',
   ANONYMOUS: 'anonymous',
-  VIP: 'vip',
   EXCLUSIVE: 'exclusive',
 } as const;
 
@@ -38,19 +37,18 @@ export const CHAT_SECTION_LABELS = {
   [CHAT_SECTION_TYPES.PUBLIC]: '公开区',
   [CHAT_SECTION_TYPES.TEMP]: '临时区',
   [CHAT_SECTION_TYPES.ANONYMOUS]: '匿名区',
-  [CHAT_SECTION_TYPES.VIP]: 'VIP专享区',
   [CHAT_SECTION_TYPES.EXCLUSIVE]: '圈主独占区',
 };
 
 export const MEMBER_ROLES = {
   OWNER: 'owner',
-  VIP: 'vip',
+  ADMIN: 'admin',
   MEMBER: 'member',
 } as const;
 
 export const MEMBER_ROLE_LABELS = {
   [MEMBER_ROLES.OWNER]: '圈主',
-  [MEMBER_ROLES.VIP]: 'VIP学员',
+  [MEMBER_ROLES.ADMIN]: '管理员',
   [MEMBER_ROLES.MEMBER]: '普通学员',
 };
 

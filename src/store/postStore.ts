@@ -80,11 +80,11 @@ export const usePostStore = create<PostState>((set, get) => ({
   likePost: (postId) => {
     set((state) => ({
       posts: state.posts.map((p) =>
-        p.id === postId ? { ...p, likes: (p.likes || 0) + 1, isLiked: true } : p
+        p.id === postId ? { ...p, likeCount: (p.likeCount || 0) + 1, isLiked: true } : p
       ),
       currentPost:
         state.currentPost?.id === postId
-          ? { ...state.currentPost, likes: (state.currentPost.likes || 0) + 1, isLiked: true }
+          ? { ...state.currentPost, likeCount: (state.currentPost.likeCount || 0) + 1, isLiked: true }
           : state.currentPost,
       lastUpdated: Date.now(),
       isStale: false,
@@ -96,14 +96,14 @@ export const usePostStore = create<PostState>((set, get) => ({
     set((state) => ({
       posts: state.posts.map((p) =>
         p.id === postId
-          ? { ...p, likes: Math.max((p.likes || 0) - 1, 0), isLiked: false }
+          ? { ...p, likeCount: Math.max((p.likeCount || 0) - 1, 0), isLiked: false }
           : p
       ),
       currentPost:
         state.currentPost?.id === postId
           ? {
               ...state.currentPost,
-              likes: Math.max((state.currentPost.likes || 0) - 1, 0),
+              likeCount: Math.max((state.currentPost.likeCount || 0) - 1, 0),
               isLiked: false,
             }
           : state.currentPost,
@@ -116,14 +116,14 @@ export const usePostStore = create<PostState>((set, get) => ({
     set((state) => ({
       posts: state.posts.map((p) =>
         p.id === postId
-          ? { ...p, comments: [...(p.comments || []), comment] }
+          ? { ...p, commentCount: (p.commentCount || 0) + 1 }
           : p
       ),
       currentPost:
         state.currentPost?.id === postId
           ? {
               ...state.currentPost,
-              comments: [...(state.currentPost.comments || []), comment],
+              commentCount: (state.currentPost.commentCount || 0) + 1,
             }
           : state.currentPost,
       lastUpdated: Date.now(),

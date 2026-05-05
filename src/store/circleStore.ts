@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Circle, CircleStats, PostSection, ChatSection } from '../types/circle';
+import type { Circle, CircleStats, Section } from '../types/circle';
 import { globalEventBus } from './eventBus';
 import { dataSyncManager } from './dataSync';
 import { dataManager } from './dataManager';
@@ -8,15 +8,15 @@ interface CircleState {
   circles: Circle[];
   currentCircle: Circle | null;
   circleStats: CircleStats | null;
-  postSections: PostSection[];
-  chatSections: ChatSection[];
+  postSections: Section[];
+  chatSections: Section[];
   lastUpdated: number | null;
   isStale: boolean;
   setCircles: (circles: Circle[]) => void;
   setCurrentCircle: (circle: Circle | null) => void;
   setCircleStats: (stats: CircleStats | null) => void;
-  setPostSections: (sections: PostSection[]) => void;
-  setChatSections: (sections: ChatSection[]) => void;
+  setPostSections: (sections: Section[]) => void;
+  setChatSections: (sections: Section[]) => void;
   addCircle: (circle: Circle) => void;
   updateCircle: (circleId: string, updates: Partial<Circle>) => void;
   removeCircle: (circleId: string) => void;

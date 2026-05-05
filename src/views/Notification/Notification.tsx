@@ -38,14 +38,17 @@ const NotificationPage: React.FC = () => {
   const fetchNotifications = useCallback(async (currentPage: number, isLoadMore = false) => {
     try {
       setLoading(true);
-      const { list, total: totalCount } = await notificationApi.getNotifications({
+      const response = await notificationApi.getNotifications({
         type: activeFilter,
         page: currentPage,
         pageSize,
       });
 
-      const filteredList = activeFilter === 'all' 
-        ? list 
+      const { list, pagination } = response;
+      const totalCount = pagination?.total || 0;
+
+      const filteredList = activeFilter === 'all'
+        ? list
         : list.filter(n => getNotificationCategory(n.type) === activeFilter);
 
       if (isLoadMore) {
@@ -79,29 +82,29 @@ const NotificationPage: React.FC = () => {
   const handleNotificationClick = async (notification: Notification) => {
     if (!notification.isRead) {
       try {
-        await notificationApi.markAsRead({ ids: [notification.id] });
+        await notificationApi.markAsRead(notification.id);
         setNotifications(prev =>
-          prev.map(n => (n.id === notification.id ? { ...n, isRead: true } : n))
+          prev.map(n => (n.id === notification.id ? { ...n, isRead: true, readTime: new Date().toISOString() } : n))
         );
       } catch (err) {
         console.error('标记已读失败:', err);
       }
     }
 
-    if (notification.relatedId) {
-      const category = getNotificationCategory(notification.type);
-      
+    if (notification.sourceId) {
+      const category = notification.sourceType || getNotificationCategory(notification.type);
+
       switch (category) {
         case 'post':
-          if (notification.relatedId.startsWith('circle-')) {
-            const circleId = notification.relatedId.replace('circle-', '');
+          if (notification.sourceId.startsWith('circle-')) {
+            const circleId = notification.sourceId.replace('circle-', '');
             navigate(`/circles/${circleId}/posts`);
           } else {
-            navigate(`/circles/${notification.relatedId}/posts`);
+            navigate(`/circles/${notification.sourceId}/posts`);
           }
           break;
         case 'circle':
-          navigate(`/circles/${notification.relatedId}`);
+          navigate(`/circles/${notification.sourceId}`);
           break;
         case 'system':
         default:
@@ -112,9 +115,9 @@ const NotificationPage: React.FC = () => {
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
-      await notificationApi.markAsRead({ ids: [notificationId] });
+      await notificationApi.markAsRead(notificationId);
       setNotifications(prev =>
-        prev.map(n => (n.id === notificationId ? { ...n, isRead: true } : n))
+        prev.map(n => (n.id === notificationId ? { ...n, isRead: true, readTime: new Date().toISOString() } : n))
       );
     } catch (err) {
       console.error('标记已读失败:', err);
@@ -125,7 +128,7 @@ const NotificationPage: React.FC = () => {
     if (isMarkingAll || unreadCount === 0) return;
     try {
       setIsMarkingAll(true);
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true, readTime: new Date().toISOString() })));
       await notificationApi.markAllAsRead();
       setShowSuccess(true);
       success('已全部标为已读');

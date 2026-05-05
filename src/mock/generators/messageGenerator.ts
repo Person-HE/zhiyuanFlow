@@ -51,6 +51,7 @@ export class MessageGenerator {
         senderId: isSender ? senderId : receiverId,
         receiverId: isSender ? receiverId : senderId,
         content: `${content} [自动生成 #${i + 1}]`,
+        type: 'text',
         createdAt: generateRandomDate(),
         isRead: read || i < count - 2,
       });

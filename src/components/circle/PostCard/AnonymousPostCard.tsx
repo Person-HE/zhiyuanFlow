@@ -24,8 +24,8 @@ const AnonymousPostCard: React.FC<Props> = ({ post }) => {
       </div>
 
       <div className="post-actions">
-        <button className="action-btn hug">🤗 {post.hugs} 抱抱</button>
-        <button className="action-btn">💬 {post.comments.length}</button>
+        <button className="action-btn hug">🤗 {post.likeCount} 抱抱</button>
+        <button className="action-btn">💬 {post.commentCount}</button>
       </div>
     </div>
   );

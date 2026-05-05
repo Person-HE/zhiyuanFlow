@@ -70,23 +70,6 @@ export interface RegisterRequest {
   confirmPassword?: string;
 }
 
-export interface UpdateProfileRequest {
-  username?: string;
-  bio?: string;
-  email?: string;
-  password?: string;
-  avatar?: string;
-  tag?: string;
-}
-
-export interface CreateCircleRequest {
-  name: string;
-  description: string;
-  type: 'normal' | 'emotion' | 'team' | 'business';
-  avatar?: string;
-  tags?: string[];
-}
-
 export interface CircleFilterParams {
   type?: 'normal' | 'emotion' | 'team' | 'business';
   keyword?: string;
@@ -95,15 +78,6 @@ export interface CircleFilterParams {
   sortOrder?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;
-}
-
-export interface CreatePostRequest {
-  circleId: string;
-  sectionId: string;
-  type: 'normal' | 'anonymous' | 'help' | 'recruit';
-  content: string;
-  images?: string[];
-  tags?: string[];
 }
 
 export interface PostFilterParams {
@@ -117,25 +91,6 @@ export interface PostFilterParams {
   sortOrder?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;
-}
-
-export interface SendMessageRequest {
-  receiverId: string;
-  content: string;
-  type?: 'text' | 'image' | 'file';
-}
-
-export interface CreateAnnouncementRequest {
-  circleId: string;
-  title: string;
-  content: string;
-  isPinned?: boolean;
-}
-
-export interface CreateSectionRequest {
-  circleId: string;
-  name: string;
-  type: 'normal' | 'help' | 'recruit' | 'anonymous' | 'public' | 'temp' | 'vip' | 'exclusive';
 }
 
 export interface PaginationParams {

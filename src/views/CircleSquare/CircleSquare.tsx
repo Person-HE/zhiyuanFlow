@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
 import { circleApi } from '../../api';
 import { useToast } from '../../components/common/Toast/Toast';
-import { CircleTypeMap } from '../../utils/typeMapper';
-import type { Circle } from '../../types/circle';
+import type { Circle, CircleListVO } from '../../types/circle';
 import './CircleSquare.css';
 
 const CircleSquare: React.FC = () => {
   const { success, error } = useToast();
-  const [circles, setCircles] = useState<Circle[]>([]);
+  const [circles, setCircles] = useState<CircleListVO[]>([]);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'members' | 'posts'>('members');
   const [showSortDropdown, setShowSortDropdown] = useState(false);
@@ -22,8 +21,8 @@ const CircleSquare: React.FC = () => {
     const fetchCircles = async () => {
       try {
         setLoading(true);
-        const data = await circleApi.getCircleList(selectedType ? { type: CircleTypeMap.toBackend(selectedType) } : undefined);
-        setCircles(data);
+        const result = await circleApi.getCircles(selectedType ? { type: selectedType } : undefined);
+        setCircles(result.list);
       } catch (err) {
         console.error('获取圈子列表失败:', err);
       } finally {
@@ -45,7 +44,7 @@ const CircleSquare: React.FC = () => {
   const filteredCircles = searchKeyword
     ? sortedCircles.filter(c =>
         c.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-        c.description.toLowerCase().includes(searchKeyword.toLowerCase())
+        (c.description || '').toLowerCase().includes(searchKeyword.toLowerCase())
       )
     : sortedCircles;
 
@@ -91,8 +90,8 @@ const CircleSquare: React.FC = () => {
     try {
       setIsJoining(circleId);
       await circleApi.joinCircle(circleId);
-      const data = await circleApi.getCircleList(selectedType ? { type: CircleTypeMap.toBackend(selectedType) } : undefined);
-      setCircles(data);
+      const result = await circleApi.getCircles(selectedType ? { type: selectedType } : undefined);
+      setCircles(result.list);
       success('加入圈子成功');
     } catch (err) {
       console.error('加入圈子失败:', err);
@@ -189,7 +188,7 @@ const CircleSquare: React.FC = () => {
                 >
                   <div className="card-main">
                     <div className="card-avatar">
-                      <img src={circle.avatar} alt={circle.name} />
+                      <img src={circle.coverImage} alt={circle.name} />
                     </div>
                     <div className="card-info">
                       <div className="card-title-row">
@@ -220,7 +219,7 @@ const CircleSquare: React.FC = () => {
                   </div>
 
                   <div className="card-desc">
-                    <p>{circle.description}</p>
+                    <p>{circle.description || '暂无描述'}</p>
                   </div>
                 </Link>
               ))

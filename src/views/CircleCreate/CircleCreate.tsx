@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/common/Header/Header';
-import { circleApi } from '../../api';
-import { CircleTypeMap } from '../../utils/typeMapper';
-import type { CircleType, PostSectionType, ChatSectionType } from '../../types/circle';
+import { circleApi, adminApi } from '../../api';
+import type { CircleType } from '../../types/circle';
 import './CircleCreate.css';
 
 const CircleCreate: React.FC = () => {
@@ -13,8 +12,8 @@ const CircleCreate: React.FC = () => {
   const [circleType, setCircleType] = useState<CircleType | ''>('');
   const [circleDesc, setCircleDesc] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('');
-  const [postSections, setPostSections] = useState<{ name: string; type: PostSectionType }[]>([{ name: '', type: 'normal' }]);
-  const [chatSections, setChatSections] = useState<{ name: string; type: ChatSectionType }[]>([{ name: '', type: 'public' }]);
+  const [postSections, setPostSections] = useState<{ name: string; type: string }[]>([{ name: '', type: 'normal' }]);
+  const [chatSections, setChatSections] = useState<{ name: string; type: string }[]>([{ name: '', type: 'public' }]);
   const [loading, setLoading] = useState(false);
 
   const circleTypes: { key: CircleType; label: string; desc: string }[] = [
@@ -55,7 +54,6 @@ const CircleCreate: React.FC = () => {
         return [
           { value: 'exclusive', label: '圈主独占' },
           { value: 'public', label: '公开区' },
-          { value: 'vip', label: 'VIP专享' },
         ];
       case 'normal':
       case 'team':
@@ -100,17 +98,47 @@ const CircleCreate: React.FC = () => {
   const handleCreate = async () => {
     try {
       setLoading(true);
-      const newCircle = await circleApi.createCircle({
+
+      const circleData = {
         name: circleName,
         description: circleDesc,
-        type: CircleTypeMap.toBackend(circleType as CircleType),
-        coverImage: undefined,
-      });
+        type: circleType as CircleType,
+        coverImage: undefined as string | undefined,
+        tags: selectedTag ? [selectedTag] : undefined,
+      };
+
+      const newCircle = await circleApi.createCircle(circleData);
+      const createdSectionIds: string[] = [];
+
+      try {
+        for (const section of postSections) {
+          if (section.name.trim()) {
+            const created = await adminApi.createPostSection(newCircle.id, section.name) as { id: string };
+            createdSectionIds.push(created.id);
+          }
+        }
+
+        for (const section of chatSections) {
+          if (section.name.trim()) {
+            const created = await adminApi.createChatSection(newCircle.id, section.name) as { id: string };
+            createdSectionIds.push(created.id);
+          }
+        }
+      } catch (sectionError) {
+        console.error('创建分区失败，开始回滚:', sectionError);
+        await circleApi.deleteCircle(newCircle.id);
+        throw new Error('分区创建失败，圈子已回滚');
+      }
+
       alert('圈子创建成功！');
       navigate(`/circles/${newCircle.id}`);
     } catch (error) {
       console.error('创建圈子失败:', error);
-      alert('创建圈子失败，请重试');
+      if (error instanceof Error) {
+        alert(error.message);
+      } else {
+        alert('创建圈子失败，请重试');
+      }
     } finally {
       setLoading(false);
     }

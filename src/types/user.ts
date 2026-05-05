@@ -1,26 +1,38 @@
-export type MemberRole = 'owner' | 'vip' | 'member';
+export type UserStatus = 'normal' | 'banned' | 'deleted';
+export type MemberRole = 'member' | 'admin' | 'owner';
 
 export interface User {
-  id: string;
+  id: number;
+  username: string;
+  email: string;
+  status: UserStatus;
+  avatar: string;
+  tag: string;
+  bio: string;
+  phone?: string;
+  createdAt: string;
+}
+
+export interface UserBriefInfo {
+  id: number;
   username: string;
   avatar: string;
   tag: string;
   bio: string;
-  email: string;
-  account?: string;
-  password?: string;
-  createdAt: string;
 }
 
-export interface CircleMember extends User {
-  role: MemberRole;
-  contribution: number;
-  joinedAt: string;
+export interface ChangePasswordRequest {
+  oldPassword: string;
+  newPassword: string;
 }
 
-export interface UserBriefInfo {
-  id: string;
-  username: string;
-  avatar: string;
-  tag: string;
+export interface ChangeEmailRequest {
+  newEmail: string;
+  code: string;
+}
+
+export interface UpdateUserProfileRequest {
+  username?: string;
+  bio?: string;
+  tag?: string;
 }

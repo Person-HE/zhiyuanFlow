@@ -63,16 +63,21 @@ function generateRandomComments(count: number): Comment[] {
   for (let i = 0; i < count; i++) {
     const randomUser = mockUsers[Math.floor(Math.random() * mockUsers.length)];
     comments.push({
-      id: `gen_comment_${Date.now()}_${i}`,
-      postId: '',
-      parentId: null,
-      authorId: randomUser.id,
-      authorName: randomUser.username,
-      authorAvatar: randomUser.avatar,
-      content: commentContents[i % commentContents.length],
-      createdAt: generateRandomDate(7),
-      likes: 0,
-    });
+        id: `gen_comment_${Date.now()}_${i}`,
+        postId: '',
+        parentId: undefined,
+        level: 1,
+        authorId: randomUser.id,
+        authorName: randomUser.username,
+        authorAvatar: randomUser.avatar,
+        content: commentContents[i % commentContents.length],
+        likeCount: 0,
+        dislikeCount: 0,
+        commentCount: 0,
+        isBest: false,
+        isLiked: false,
+        createdAt: generateRandomDate(7),
+      });
   }
 
   return comments;
@@ -121,11 +126,14 @@ export class PostGenerator {
         authorAvatar: type === 'anonymous' ? 'https://api.dicebear.com/7.x/avataaars/svg?seed=anonymous' : author.avatar,
         content: `${content} [自动生成 #${i + 1}]`,
         images: [],
-        likes: withLikes ? generateRandomNumber(10, 200) : 0,
-        dislikes: withLikes ? generateRandomNumber(0, 10) : 0,
-        hugs: type === 'anonymous' ? generateRandomNumber(5, 100) : 0,
-        comments: withComments ? generateRandomComments(generateRandomNumber(0, 5)) : [],
+        likeCount: withLikes ? generateRandomNumber(10, 200) : 0,
+        dislikeCount: withLikes ? generateRandomNumber(0, 10) : 0,
+        commentCount: withComments ? generateRandomNumber(0, 5) : 0,
         isPinned: false,
+        isHot: false,
+        isAnonymous: type === 'anonymous',
+        isLiked: false,
+        isDisliked: false,
         createdAt: generateRandomDate(),
       };
 

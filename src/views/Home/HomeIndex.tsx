@@ -22,8 +22,9 @@ const HomeIndex: React.FC = () => {
         postApi.getHotPosts(),
         postApi.getRealtimePosts(),
       ]);
-      const hotData = hotRes?.data || hotRes;
-      const realtimeData = realtimeRes?.data || realtimeRes;
+      // PaginatedResponse 结构是 { list, pagination }，没有 .data 属性
+      const hotData = hotRes?.list || [];
+      const realtimeData = realtimeRes?.list || [];
       setHotPosts(Array.isArray(hotData) ? hotData : []);
       setRealtimePosts(Array.isArray(realtimeData) ? realtimeData : []);
     } catch (error) {
@@ -118,13 +119,13 @@ const HomeIndex: React.FC = () => {
                 >
                   <div className="post-preview">
                     <div className="preview-avatar">
-                      <UserHoverCard userId={currentPost.authorId}>
+                      <UserHoverCard userId={currentPost.authorId || ''}>
                         <img src={currentPost.authorAvatar} alt={currentPost.authorName} />
                       </UserHoverCard>
                     </div>
                     <div className="preview-info">
                       <div className="preview-user">
-                        <UserHoverCard userId={currentPost.authorId}>
+                        <UserHoverCard userId={currentPost.authorId || ''}>
                           <span className="preview-username">{currentPost.authorName}</span>
                         </UserHoverCard>
                       </div>

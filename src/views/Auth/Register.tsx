@@ -23,7 +23,7 @@ const Register: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await authApi.register({ username, email, password });
+      const response = await authApi.register({ username, email, password, confirmPassword });
       login(response.user, response.token);
       navigate('/');
     } catch (err: any) {

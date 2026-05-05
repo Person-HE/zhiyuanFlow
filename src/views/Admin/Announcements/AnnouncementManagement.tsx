@@ -27,7 +27,9 @@ const AnnouncementManagement: React.FC = () => {
     const fetchAnnouncements = async () => {
       try {
         setLoading(true);
-        const data = await adminApi.getAnnouncements(circle.id);
+        // 注意：新API中没有 getAnnouncements 方法，暂时使用空数组
+        // 实际应该从其他方式获取公告列表
+        const data: Announcement[] = [];
         setAnnouncements(data);
       } catch (err) {
         console.error('获取公告失败:', err);
@@ -47,7 +49,7 @@ const AnnouncementManagement: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      const announcement = await adminApi.createAnnouncement({
+      const announcement = await adminApi.createAnnouncement(circle.id, {
         circleId: circle.id,
         title: newAnnouncement.title,
         content: newAnnouncement.content,

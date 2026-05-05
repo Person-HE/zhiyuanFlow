@@ -1,6 +1,8 @@
-export interface Contact {
-  id: string;
-  userId: string;
+export type MessageContentType = 'text' | 'image' | 'file';
+
+export interface MessageContactVO {
+  id: number;
+  userId: number;
   username: string;
   avatar: string;
   tag?: string;
@@ -10,48 +12,23 @@ export interface Contact {
   isOnline?: boolean;
 }
 
-export interface PrivateMessage {
-  id: string;
-  senderId: string;
-  receiverId: string;
+export interface PrivateMessageVO {
+  id: number;
+  senderId: number;
+  receiverId: number;
   content: string;
-  createdAt: string;
-  isRead: boolean;
-}
-
-export type NotificationType = 'like' | 'comment' | 'follow' | 'system' | 'application' | 'post' | 'hug' | 'circle';
-
-export interface Notification {
-  id: string;
-  type: NotificationType;
-  title: string;
-  content: string;
-  avatar?: string;
-  relatedId?: string;
+  type: MessageContentType;
   isRead: boolean;
   createdAt: string;
 }
 
-export interface CommentNotification extends Notification {
-  type: 'comment';
-  postId: string;
-  commentId: string;
-  parentCommentId?: string;
+export interface PrivateMessageDTO {
+  receiverId: number;
+  content: string;
+  type?: MessageContentType;
 }
 
-export interface LikeNotification extends Notification {
-  type: 'like';
-  postId?: string;
-  commentId?: string;
-}
-
-export interface FollowNotification extends Notification {
-  type: 'follow';
-  userId: string;
-}
-
-export interface ApplicationNotification extends Notification {
-  type: 'application';
-  postId: string;
-  applicantId: string;
+export interface MessageReadDTO {
+  all?: boolean;
+  contactId?: string;
 }

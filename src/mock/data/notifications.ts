@@ -5,7 +5,13 @@ import type { Notification } from '../../types/message';
 // 分类：帖子类(like/comment/hug/post)、圈子类(circle/application)、系统类(system)
 // ============================================
 
-export const mockNotifications: Notification[] = [
+// Mock专用的Notification类型 - 扩展了基础Notification类型
+export interface MockNotification extends Notification {
+  avatar: string;
+  relatedId?: string;
+}
+
+export const mockNotifications: MockNotification[] = [
   // ========== 帖子类通知 ==========
   {
     id: 'notif1',
@@ -15,6 +21,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
     createdAt: '2024-01-15T14:00:00Z',
     isRead: false,
+    sourceId: '1',
     relatedId: '1', // 圈子ID
   },
   {
@@ -25,6 +32,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
     createdAt: '2024-01-15T13:30:00Z',
     isRead: false,
+    sourceId: '1',
     relatedId: '1',
   },
   {
@@ -35,6 +43,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=wangwu',
     createdAt: '2024-01-15T09:00:00Z',
     isRead: true,
+    sourceId: '2',
     relatedId: '2',
   },
   {
@@ -45,6 +54,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhaoliu',
     createdAt: '2024-01-14T18:00:00Z',
     isRead: true,
+    sourceId: '3',
     relatedId: '3',
   },
   {
@@ -55,6 +65,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=anonymous',
     createdAt: '2024-01-14T16:00:00Z',
     isRead: true,
+    sourceId: '3',
     relatedId: '3',
   },
   {
@@ -65,6 +76,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaohong',
     createdAt: '2024-01-14T10:00:00Z',
     isRead: false,
+    sourceId: '2',
     relatedId: '2',
   },
   {
@@ -75,6 +87,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
     createdAt: '2024-01-13T15:00:00Z',
     isRead: true,
+    sourceId: '3',
     relatedId: '3',
   },
   // ========== 圈子类通知 ==========
@@ -86,6 +99,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi',
     createdAt: '2024-01-15T12:00:00Z',
     isRead: true,
+    sourceId: '1',
     relatedId: '1',
   },
   {
@@ -96,6 +110,7 @@ export const mockNotifications: Notification[] = [
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming',
     createdAt: '2024-01-14T15:00:00Z',
     isRead: false,
+    sourceId: '4',
     relatedId: '4',
   },
   // ========== 系统类通知 ==========
@@ -107,7 +122,6 @@ export const mockNotifications: Notification[] = [
     avatar: '',
     createdAt: '2024-01-15T10:00:00Z',
     isRead: true,
-    relatedId: undefined,
   },
   {
     id: 'notif8',
@@ -117,12 +131,11 @@ export const mockNotifications: Notification[] = [
     avatar: '',
     createdAt: '2024-01-13T10:00:00Z',
     isRead: true,
-    relatedId: undefined,
   },
 ];
 
 // 根据类型获取通知
-export function getNotificationsByType(type: Notification['type']): Notification[] {
+export function getNotificationsByType(type: MockNotification['type']): MockNotification[] {
   return mockNotifications.filter(n => n.type === type);
 }
 
@@ -132,14 +145,14 @@ export function getUnreadCount(): number {
 }
 
 // 获取所有通知（按时间倒序）
-export function getAllNotifications(): Notification[] {
+export function getAllNotifications(): MockNotification[] {
   return [...mockNotifications].sort((a, b) => 
     new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }
 
 // 获取分类后的通知
-export function getNotificationsByCategory(category: 'post' | 'circle' | 'system'): Notification[] {
+export function getNotificationsByCategory(category: 'post' | 'circle' | 'system'): MockNotification[] {
   const postTypes = ['like', 'comment', 'post', 'hug'];
   const circleTypes = ['circle', 'application'];
   

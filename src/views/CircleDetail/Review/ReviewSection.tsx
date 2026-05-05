@@ -3,31 +3,13 @@ import { useOutletContext, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
 import { useToast } from '../../../components/common/Toast/Toast';
 import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
-import { mockPosts, mockUsers } from '../../../mock/data/index';
+import { postApi } from '../../../api';
 import type { Circle } from '../../../types/circle';
-import type { Post, Comment, Application } from '../../../types/post';
+import type { Post, Comment } from '../../../types/post';
 import './Review.css';
-
-console.log('=== ReviewSection Module Load ===');
-console.log('mockPosts from index:', mockPosts?.length);
-console.log('mockUsers from index:', mockUsers?.length);
-console.log('First mockPost:', mockPosts?.[0]);
-console.log('mockPosts with circleId=4:', mockPosts?.filter(p => p.circleId === '4')?.length);
-console.log('mockPosts with authorId=1:', mockPosts?.filter(p => p.authorId === '1')?.length);
-console.log('mockPosts with type=help:', mockPosts?.filter(p => p.type === 'help')?.length);
-console.log('mockPosts with type=recruit:', mockPosts?.filter(p => p.type === 'recruit')?.length);
 
 interface OutletContext {
   circle: Circle;
-}
-
-interface HelpPostWithReplies extends Post {
-  replies: Comment[];
-  bestReplyId?: string;
-}
-
-interface RecruitPostWithApplications extends Post {
-  applications: Application[];
 }
 
 const ReviewSection: React.FC = () => {
@@ -36,70 +18,62 @@ const ReviewSection: React.FC = () => {
   const { success, error } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [helpPosts, setHelpPosts] = useState<HelpPostWithReplies[]>([]);
-  const [recruitPosts, setRecruitPosts] = useState<RecruitPostWithApplications[]>([]);
+  const [helpPosts, setHelpPosts] = useState<Post[]>([]);
+  const [recruitPosts, setRecruitPosts] = useState<Post[]>([]);
+  const [repliesMap, setRepliesMap] = useState<Map<string, Comment[]>>(new Map());
   const [activeTab, setActiveTab] = useState<'help' | 'recruit'>('help');
   const [settingBestReply, setSettingBestReply] = useState<string | null>(null);
 
-  const currentUser = user || mockUsers[0];
-
   useEffect(() => {
-    setLoading(true);
+    const fetchData = async () => {
+      if (!user) return;
 
-    console.log('=== ReviewSection Debug ===');
-    console.log('circle.id:', circle.id);
-    console.log('circle.type:', circle.type);
-    console.log('currentUser:', currentUser);
-    console.log('currentUser.id:', currentUser.id);
-    console.log('mockPosts total:', mockPosts.length);
-    console.log('mockPosts circleId=4:', mockPosts.filter(p => p.circleId === '4').length);
-    console.log('mockPosts authorId=1:', mockPosts.filter(p => p.authorId === '1').length);
-    console.log('mockPosts type=help:', mockPosts.filter(p => p.type === 'help').length);
-    console.log('mockPosts type=recruit:', mockPosts.filter(p => p.type === 'recruit').length);
+      setLoading(true);
+      try {
+        // 获取当前用户在当前圈子的求助帖子
+        const helpRes = await postApi.getPosts({
+          circleId: circle.id,
+          type: 'help',
+          page: 1,
+          pageSize: 100,
+        });
+        // 过滤出当前用户发布的求助帖
+        const userHelpPosts = helpRes.list.filter(p => p.authorId === user.id);
+        setHelpPosts(userHelpPosts);
 
-    // 获取当前用户在当前圈子的求助帖子
-    const userHelpPosts = mockPosts
-      .filter(p => {
-        const match = p.circleId === circle.id &&
-          p.authorId === currentUser.id &&
-          p.type === 'help';
-        if (p.type === 'help') {
-          console.log(`Help post ${p.id}: circleId=${p.circleId}===${circle.id}?${p.circleId === circle.id}, authorId=${p.authorId}===${currentUser.id}?${p.authorId === currentUser.id}`);
+        // 获取每个求助帖的回复列表
+        const repliesData = new Map<string, Comment[]>();
+        for (const post of userHelpPosts) {
+          try {
+            const commentsRes = await postApi.getComments(post.id, { page: 1, pageSize: 100 });
+            repliesData.set(post.id, commentsRes.list);
+          } catch (err) {
+            console.error(`获取帖子 ${post.id} 的回复失败:`, err);
+            repliesData.set(post.id, []);
+          }
         }
-        return match;
-      })
-      .map(p => ({
-        ...p,
-        replies: p.comments || [],
-        bestReplyId: p.bestReplyId,
-      }));
+        setRepliesMap(repliesData);
 
-    // 获取当前用户在当前圈子的招募帖子
-    const userRecruitPosts = mockPosts
-      .filter(p => {
-        const match = p.circleId === circle.id &&
-          p.authorId === currentUser.id &&
-          p.type === 'recruit';
-        if (p.type === 'recruit') {
-          console.log(`Recruit post ${p.id}: circleId=${p.circleId}===${circle.id}?${p.circleId === circle.id}, authorId=${p.authorId}===${currentUser.id}?${p.authorId === currentUser.id}`);
-        }
-        return match;
-      })
-      .map(p => ({
-        ...p,
-        applications: p.applications || [],
-      }));
+        // 获取当前用户在当前圈子的招募帖子
+        const recruitRes = await postApi.getPosts({
+          circleId: circle.id,
+          type: 'recruit',
+          page: 1,
+          pageSize: 100,
+        });
+        // 过滤出当前用户发布的招募帖
+        const userRecruitPosts = recruitRes.list.filter(p => p.authorId === user.id);
+        setRecruitPosts(userRecruitPosts);
+      } catch (err) {
+        console.error('获取帖子数据失败:', err);
+        error('获取数据失败，请重试');
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    console.log('userHelpPosts:', userHelpPosts.length);
-    console.log('userRecruitPosts:', userRecruitPosts.length);
-
-    setHelpPosts(userHelpPosts);
-    setRecruitPosts(userRecruitPosts);
-
-    setTimeout(() => {
-      setLoading(false);
-    }, 300);
-  }, [circle.id, currentUser.id]);
+    fetchData();
+  }, [circle.id, user?.id]);
 
   const handleSetBestReply = async (postId: string, commentId: string) => {
     if (settingBestReply) return;
@@ -107,17 +81,21 @@ const ReviewSection: React.FC = () => {
     try {
       setSettingBestReply(commentId);
 
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // 调用真实API设置最佳回复
+      await postApi.setBestReply(postId, { commentId });
 
-      // 更新本地状态
-      setHelpPosts(prev =>
-        prev.map(post =>
-          post.id === postId
-            ? { ...post, bestReplyId: commentId }
-            : post
-        )
-      );
+      // 更新本地状态：将对应评论标记为最佳回复
+      setRepliesMap(prev => {
+        const newMap = new Map(prev);
+        const replies = newMap.get(postId) || [];
+        newMap.set(
+          postId,
+          replies.map(r =>
+            r.id === commentId ? { ...r, isBest: true } : r
+          )
+        );
+        return newMap;
+      });
 
       success('已设为最佳回复');
     } catch (err) {
@@ -139,10 +117,6 @@ const ReviewSection: React.FC = () => {
       hour: '2-digit',
       minute: '2-digit',
     });
-  };
-
-  const getApplicantUser = (applicantId: string) => {
-    return mockUsers.find(u => u.id === applicantId);
   };
 
   if (loading) {
@@ -184,66 +158,69 @@ const ReviewSection: React.FC = () => {
             </div>
           ) : (
             <div className="help-posts-list">
-              {helpPosts.map(post => (
-                <div key={post.id} className="review-post-card handdrawn-card">
-                  <div className="review-post-header">
-                    <span className="review-post-type">求助帖</span>
-                    <span className="review-post-time">{formatDate(post.createdAt)}</span>
-                  </div>
-                  <div className="review-post-content">
-                    {post.content}
-                  </div>
+              {helpPosts.map(post => {
+                const replies = repliesMap.get(post.id) || [];
+                return (
+                  <div key={post.id} className="review-post-card handdrawn-card">
+                    <div className="review-post-header">
+                      <span className="review-post-type">求助帖</span>
+                      <span className="review-post-time">{formatDate(post.createdAt)}</span>
+                    </div>
+                    <div className="review-post-content">
+                      {post.content}
+                    </div>
 
-                  {/* 回复列表 */}
-                  <div className="replies-section">
-                    <h4 className="replies-title">
-                      收到的回复 ({post.replies.length})
-                    </h4>
-                    {post.replies.length === 0 ? (
-                      <p className="no-replies-tip">暂无回复</p>
-                    ) : (
-                      <div className="replies-list">
-                        {post.replies.map(reply => {
-                          const isBestReply = post.bestReplyId === reply.id;
-                          return (
-                            <div
-                              key={reply.id}
-                              className={`reply-item ${isBestReply ? 'best-reply' : ''}`}
-                            >
-                              <div className="reply-header">
-                                <UserHoverCard userId={reply.authorId}>
-                                  <img
-                                    src={reply.authorAvatar}
-                                    alt={reply.authorName}
-                                    className="reply-avatar clickable"
-                                  />
-                                </UserHoverCard>
-                                <span className="reply-author">{reply.authorName}</span>
-                                {isBestReply && (
-                                  <span className="best-reply-badge">最佳回复</span>
-                                )}
+                    {/* 回复列表 */}
+                    <div className="replies-section">
+                      <h4 className="replies-title">
+                        收到的回复 ({replies.length})
+                      </h4>
+                      {replies.length === 0 ? (
+                        <p className="no-replies-tip">暂无回复</p>
+                      ) : (
+                        <div className="replies-list">
+                          {replies.map(reply => {
+                            const isBestReply = reply.isBest;
+                            return (
+                              <div
+                                key={reply.id}
+                                className={`reply-item ${isBestReply ? 'best-reply' : ''}`}
+                              >
+                                <div className="reply-header">
+                                  <UserHoverCard userId={reply.authorId}>
+                                    <img
+                                      src={reply.authorAvatar}
+                                      alt={reply.authorName}
+                                      className="reply-avatar clickable"
+                                    />
+                                  </UserHoverCard>
+                                  <span className="reply-author">{reply.authorName}</span>
+                                  {isBestReply && (
+                                    <span className="best-reply-badge">最佳回复</span>
+                                  )}
+                                </div>
+                                <p className="reply-content">{reply.content}</p>
+                                <div className="reply-footer">
+                                  <span className="reply-time">{formatDate(reply.createdAt)}</span>
+                                  {!isBestReply && (
+                                    <button
+                                      className="set-best-btn"
+                                      onClick={() => handleSetBestReply(post.id, reply.id)}
+                                      disabled={settingBestReply === reply.id}
+                                    >
+                                      {settingBestReply === reply.id ? '设置中...' : '评为最佳回复'}
+                                    </button>
+                                  )}
+                                </div>
                               </div>
-                              <p className="reply-content">{reply.content}</p>
-                              <div className="reply-footer">
-                                <span className="reply-time">{formatDate(reply.createdAt)}</span>
-                                {!isBestReply && (
-                                  <button
-                                    className="set-best-btn"
-                                    onClick={() => handleSetBestReply(post.id, reply.id)}
-                                    disabled={settingBestReply === reply.id}
-                                  >
-                                    {settingBestReply === reply.id ? '设置中...' : '评为最佳回复'}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -268,48 +245,14 @@ const ReviewSection: React.FC = () => {
                     {post.content}
                   </div>
 
-                  {/* 投递人员列表 */}
+                  {/* 投递提示 */}
                   <div className="applications-section">
                     <h4 className="applications-title">
-                      投递人员 ({post.applications.length})
+                      投递情况
                     </h4>
-                    {post.applications.length === 0 ? (
-                      <p className="no-applications-tip">暂无投递</p>
-                    ) : (
-                      <div className="applications-list">
-                        {post.applications.map(app => {
-                          const applicantUser = getApplicantUser(app.applicantId);
-                          return (
-                            <div key={app.id} className="application-item">
-                              <div className="application-user">
-                                <UserHoverCard userId={app.applicantId}>
-                                  <img
-                                    src={app.applicantAvatar}
-                                    alt={app.applicantName}
-                                    className="application-avatar clickable"
-                                  />
-                                </UserHoverCard>
-                                <div className="application-user-info">
-                                  <span className="application-username">{app.applicantName}</span>
-                                  <span className="application-tag">{app.applicantTag}</span>
-                                </div>
-                              </div>
-                              <p className="application-bio">{app.applicantBio}</p>
-                              <p className="application-message">"{app.message}"</p>
-                              <div className="application-footer">
-                                <span className="application-time">{formatDate(app.createdAt)}</span>
-                                <button
-                                  className="message-btn"
-                                  onClick={() => handleSendMessage(app.applicantId)}
-                                >
-                                  私信
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                    <p className="no-applications-tip">
+                      投递申请请在管理后台查看
+                    </p>
                   </div>
                 </div>
               ))}

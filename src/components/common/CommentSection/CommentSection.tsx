@@ -2,8 +2,19 @@ import React, { useState, useCallback } from 'react';
 import UserHoverCard from '../UserHoverCard/UserHoverCard';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import { useConfirmDialog } from '../../../hooks/useConfirmDialog';
-import type { Comment, CommentOperationLog } from '../../../types/post';
+import type { Comment } from '../../../types/post';
 import './CommentSection.css';
+
+// 本地定义的操作日志类型
+interface CommentOperationLog {
+  id: string;
+  postId: string;
+  commentId?: string;
+  userId: string;
+  action: 'create' | 'delete' | 'like';
+  targetUserId?: string;
+  createdAt: string;
+}
 
 interface CommentSectionProps {
   postId: string;
@@ -128,7 +139,7 @@ const CommentItem: React.FC<CommentItemProps> = ({
               </UserHoverCard>
             )}
             <span className="comment-time">{formatTime(comment.createdAt)}</span>
-            {comment.isBestReply && <span className="best-badge">最佳</span>}
+            {comment.isBest && <span className="best-badge">最佳</span>}
           </div>
           <div className="comment-content">{comment.content}</div>
           <div className="comment-actions">
@@ -142,7 +153,7 @@ const CommentItem: React.FC<CommentItemProps> = ({
                   <span className="heart-icon"></span>
                 </span>
                 <span className="action-text">赞</span>
-                {comment.likes > 0 && <span className="action-count">{comment.likes}</span>}
+                {comment.likeCount > 0 && <span className="action-count">{comment.likeCount}</span>}
               </button>
             )}
             {canReply && (
@@ -251,7 +262,7 @@ const CommentSection: React.FC<CommentSectionProps> = ({
 
     comments.forEach((comment) => {
       const commentWithReplies = commentMap.get(comment.id)!;
-      if (comment.parentId === null) {
+      if (comment.parentId === null || comment.parentId === undefined) {
         rootComments.push(commentWithReplies);
       } else {
         const parent = commentMap.get(comment.parentId);

@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useOutletContext } from 'react-router-dom';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
-import { mockChatMessages } from '../../../mock/data/chats';
-import { mockCircles, mockCircleMembers } from '../../../mock/data/circles';
-import { mockUsers } from '../../../mock/data/users';
+import { circleApi, chatApi } from '../../../api';
 import { useAuthStore } from '../../../store/authStore';
 import UserHoverCard from '../../../components/common/UserHoverCard/UserHoverCard';
 import type { ChatMessage } from '../../../types/chat';
-import type { Circle } from '../../../types/circle';
+import type { Circle, Section, SectionType, CircleMemberVO } from '../../../types/circle';
+
+// 扩展聊天分区类型以支持更多细分类型
+type ChatSectionType = SectionType | 'exclusive' | 'anonymous' | 'temp';
 import './Chat.css';
 
 interface OutletContext {
@@ -22,11 +23,46 @@ const ChatSection: React.FC = () => {
   const [inputText, setInputText] = useState('');
   const [currentSection, setCurrentSection] = useState(sectionId || '');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [sections, setSections] = useState<Section[]>([]);
+  const [memberRole, setMemberRole] = useState<string>('member');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
 
-  const chatSections = circle?.chatSections || [];
+  const chatSections = sections;
   const currentUserId = user?.id || '1';
+
+  // 获取聊天分区
+  useEffect(() => {
+    const fetchSections = async () => {
+      if (!circleId) return;
+      try {
+        const result = await circleApi.getSections(circleId);
+        // 只取 type 为 'chat' 的分区
+        setSections(result.chatSections || []);
+      } catch (err) {
+        console.error('获取聊天分区失败:', err);
+      }
+    };
+
+    fetchSections();
+  }, [circleId]);
+
+  // 获取当前用户的成员角色
+  useEffect(() => {
+    const fetchMemberRole = async () => {
+      if (!circleId || !currentUserId) return;
+      try {
+        const result = await circleApi.getMembers(circleId);
+        const member = result.list?.find(m => m.userId === currentUserId);
+        setMemberRole(member?.role || 'member');
+      } catch (err) {
+        console.error('获取成员信息失败:', err);
+        setMemberRole('member');
+      }
+    };
+
+    fetchMemberRole();
+  }, [circleId, currentUserId]);
 
   const getCurrentSectionInfo = () => {
     if (sectionId) {
@@ -42,44 +78,31 @@ const ChatSection: React.FC = () => {
   const currentSectionInfo = getCurrentSectionInfo();
 
   // 获取当前用户在圈子中的角色
-  const memberInfo = mockCircleMembers.find(m => m.circleId === circle.id && m.userId === currentUserId);
-  const isOwner = memberInfo?.role === 'owner';
-  const isVIP = memberInfo?.role === 'vip';
+  const isOwner = memberRole === 'owner';
 
-  // 判断当前分区类型
-  const getCurrentSectionType = () => {
+  // 判断当前分区类型（扩展类型以支持聊天分区的细分类型）
+  const getCurrentSectionType = (): ChatSectionType => {
     const section = chatSections.find(s => s.id === currentSection);
-    return section?.type || 'public';
+    // 由于Section.type只能是'post'|'chat'，这里我们基于section名称或其他属性来推断细分类型
+    // 默认返回'chat'，实际项目中可能需要从API获取更详细的分区信息
+    return (section?.type as ChatSectionType) || 'chat';
   };
 
   // 检查用户是否有权限在当前分区发言
   const canSendMessage = () => {
     const sectionType = getCurrentSectionType();
-    
+
     // 圈主独占区 - 仅圈主可发言
     if (sectionType === 'exclusive') {
       return isOwner;
     }
-    
-    // VIP专享区 - 仅VIP和圈主可发言
-    if (sectionType === 'vip') {
-      return isOwner || isVIP;
-    }
-    
+
     // 公开区、匿名区、临时区 - 所有人可发言
     return true;
   };
 
   // 检查用户是否有权限查看当前分区
   const canViewSection = () => {
-    const sectionType = getCurrentSectionType();
-    
-    // VIP专享区 - 普通成员可能无法查看（根据业务需求）
-    if (sectionType === 'vip') {
-      // 这里可以实现：普通成员只读或不可见
-      return true; // 暂时允许所有人查看
-    }
-    
     return true;
   };
 
@@ -96,9 +119,20 @@ const ChatSection: React.FC = () => {
 
   useEffect(() => {
     if (!currentSection) return;
-    const filtered = mockChatMessages.filter((m) => m.sectionId === currentSection);
-    setMessages(filtered);
-    scrollToBottom();
+
+    // 使用 chatApi 获取聊天历史
+    const fetchMessages = async () => {
+      try {
+        const result = await chatApi.getChatHistory(currentSection);
+        setMessages(result.list || []);
+        scrollToBottom();
+      } catch (err) {
+        console.error('获取聊天消息失败:', err);
+        setMessages([]);
+      }
+    };
+
+    fetchMessages();
   }, [currentSection]);
 
   useEffect(() => {
@@ -133,6 +167,7 @@ const ChatSection: React.FC = () => {
 
     const newMessage: ChatMessage = {
       id: `msg-${Date.now()}`,
+      circleId: circleId || '',
       sectionId: currentSection,
       senderId: currentUserId,
       senderName: isAnonymous ? '匿名用户' : (user?.username || '小明'),
@@ -141,6 +176,7 @@ const ChatSection: React.FC = () => {
         : (user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=xiaoming'),
       content: inputText,
       type: 'text',
+      isAnonymous: isAnonymous,
       createdAt: new Date().toISOString(),
     };
 
@@ -161,10 +197,10 @@ const ChatSection: React.FC = () => {
     setShowEmojiPicker(false);
   };
 
-  // 获取发送者信息
-  const getSenderInfo = (senderId: string) => {
+  // 获取发送者信息 - 直接从消息对象中获取
+  const getSenderInfo = (message: ChatMessage) => {
     const sectionType = getCurrentSectionType();
-    
+
     // 匿名区不显示真实信息
     if (sectionType === 'anonymous') {
       return {
@@ -172,11 +208,10 @@ const ChatSection: React.FC = () => {
         avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=anonymous',
       };
     }
-    
-    const sender = mockUsers.find(u => u.id === senderId);
+
     return {
-      name: sender?.username || '未知用户',
-      avatar: sender?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=default',
+      name: message.senderName || '未知用户',
+      avatar: message.senderAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=default',
     };
   };
 
@@ -189,17 +224,16 @@ const ChatSection: React.FC = () => {
   };
 
   // 获取分区提示信息
-  const getSectionHint = () => {
+  const getSectionHint = (): string => {
     const sectionType = getCurrentSectionType();
     switch (sectionType) {
       case 'exclusive':
         return '圈主独占区 - 仅圈主可发言';
-      case 'vip':
-        return 'VIP专享区 - 仅VIP成员可发言';
       case 'anonymous':
         return '匿名区 - 所有人匿名聊天';
       case 'temp':
         return '临时区 - 消息10分钟后自动清空';
+      case 'chat':
       default:
         return '';
     }
@@ -208,13 +242,13 @@ const ChatSection: React.FC = () => {
   const sectionHint = getSectionHint();
   const canSend = canSendMessage();
 
-  const getSectionTypeLabel = (type: string) => {
-    const typeMap: Record<string, string> = {
-      public: '公开聊天',
+  const getSectionTypeLabel = (type: ChatSectionType): string => {
+    const typeMap: Record<ChatSectionType, string> = {
+      post: '帖子区',
+      chat: '公开聊天',
       temp: '临时聊天',
       anonymous: '匿名聊天',
       exclusive: '圈主独占',
-      vip: 'VIP专享',
     };
     return typeMap[type] || type;
   };
@@ -246,7 +280,7 @@ const ChatSection: React.FC = () => {
         ) : (
           messages.map((msg) => {
             const isOwn = msg.senderId === currentUserId;
-            const sender = getSenderInfo(msg.senderId);
+            const sender = getSenderInfo(msg);
             return (
               <div
                 key={msg.id}
