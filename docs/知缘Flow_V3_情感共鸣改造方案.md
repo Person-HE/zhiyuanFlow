@@ -1,9 +1,11 @@
 # 知缘Flow V3 情感共鸣版改造方案
 
-> 核心定位：**不是工具，是情绪出口**。不是"找队友"，是"找到接住我的人"。
+> 核心定位：**圈子为核心，情绪为维度，地图式为呈现**
 > 三大支柱：真实日常 + 情绪共鸣 + 每次浏览皆不同
 >
 > 版本：v3.0 | 日期：2026-08-26 | 状态：**产品方向重定义 + 核心机制设计**
+>
+> 关键纠正：保留圈子→帖子→共写表的底层结构，仅简化类型（4→1 圈子、4→2 帖子、3 聊天区），首页改为地图式 Feed + 共鸣榜
 
 ---
 
@@ -99,6 +101,24 @@ enum PostEmotion {
   ANGER      = 'anger',     // 愤怒/不满
   ANXIETY    = 'anxiety',   // 焦虑/压力
   NEUTRAL    = 'neutral',   // 无情绪标签（默认）
+}
+
+// 圈子类型：统一为基础共鸣圈（原4种合并为1种）
+enum CircleType {
+  RESONANCE = 'resonance',  // 基础共鸣圈（原normal/emotion/team/business合并）
+}
+
+// 帖子可见性类型（原4种合并为2种）
+enum PostVisibility {
+  ANONYMOUS = 'anonymous',  // 匿名帖（自动开启匿名）
+  PUBLIC    = 'public',     // 公开帖（实名）
+}
+
+// 聊天区类型（3种）
+enum ChatRoomType {
+  ANONYMOUS  = 'anonymous',  // 匿名聊天区
+  PUBLIC     = 'public',     // 公开聊天区（普通）
+  TEMPORARY  = 'temporary',  // 临时聊天区（限时解散）
 }
 ```
 
