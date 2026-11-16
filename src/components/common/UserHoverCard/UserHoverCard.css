@@ -1,0 +1,199 @@
+.user-hover-trigger {
+  display: inline-flex;
+  position: relative;
+}
+
+.user-hover-card-container {
+  position: fixed;
+  z-index: 999999;
+  animation: hoverCardShow 0.2s ease-out;
+  pointer-events: auto;
+}
+
+@keyframes hoverCardShow {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.user-hover-card {
+  width: 200px;
+  padding: var(--spacing-sm);
+  background: var(--color-bg-white);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-md);
+}
+
+.hover-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-xs);
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 1px dashed var(--color-text-muted);
+}
+
+.hover-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: var(--border-handdrawn);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.hover-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.hover-username {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hover-user-tag {
+  font-size: 9px;
+  color: var(--color-primary);
+  padding: 1px 4px;
+  background: var(--color-bg-light);
+  border: var(--border-handdrawn);
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.hover-bio-section {
+  margin-bottom: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  background: var(--color-bg-warm);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-sm);
+}
+
+.hover-bio-text {
+  margin: 0;
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hover-circles-section {
+  margin-bottom: var(--spacing-xs);
+}
+
+.section-label {
+  display: block;
+  font-size: 9px;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.hover-memberships-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.membership-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--color-bg-warm);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+}
+
+.membership-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.membership-circle-name {
+  flex: 1;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.membership-role {
+  padding: 1px 4px;
+  background: var(--color-bg-light);
+  border: var(--border-handdrawn);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.membership-contribution {
+  font-size: 9px;
+  color: var(--color-primary);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.more-circles {
+  font-size: 9px;
+  color: var(--color-primary);
+  font-weight: 500;
+  padding: 2px 6px;
+  background: var(--color-bg-light);
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.hover-actions {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.hover-btn {
+  flex: 1;
+  padding: 5px var(--spacing-sm);
+  border: var(--border-handdrawn);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hover-btn-primary {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.hover-btn-primary:hover {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
